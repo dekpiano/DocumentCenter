@@ -34,5 +34,11 @@ $routes->group('admin', ['filter' => 'auth_filter'], function($routes) {
     $routes->get('categories/edit/(:num)', 'Admin\AdminCategory::edit/$1');
     $routes->post('categories/update/(:num)', 'Admin\AdminCategory::update/$1');
     $routes->post('categories/delete/(:num)', 'Admin\AdminCategory::delete/$1');
+
+    // Users Management
+    $routes->get('users', 'Admin\AdminUsers::index');
+    $routes->get('users/search', 'Admin\AdminUsers::searchPersonnel');
+    $routes->post('users/add', 'Admin\AdminUsers::add');
+    $routes->post('users/delete/(:num)', 'Admin\AdminUsers::delete/$1');
 });
 $routes->get('admin/document/seed', 'Admin\AdminDocument::seedCategories');

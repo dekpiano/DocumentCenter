@@ -68,12 +68,7 @@
                 </a>
               </div>
               <!-- /Logo -->
-              <h4 class="mb-1 text-center">เข้าสู่ระบบหลังบ้าน! 👋</h4>
-              <p class="mb-6 text-center">กรุณาเข้าสู่ระบบเพื่อดำเนินการต่อ</p>
-
-
-
-              
+              <h4 class="mb-1 text-center">สำหรับเจ้าหน้าที่👋</h4>
               <div class="d-grid gap-2 mb-3">
                 <?= $GoogleButton ?? '' ?>
               </div>

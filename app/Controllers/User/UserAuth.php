@@ -102,8 +102,17 @@ class UserAuth extends \App\Controllers\BaseController
                               ->first();
 
                 if ($user) {
-                    $this->setUserSession($user);
-                    return redirect()->to(base_url('admin/documents'));
+                    // Check if user has permission in tb_admin_rloes
+                    $db = \Config\Database::connect();
+                    $role = $db->table('tb_admin_rloes')->where('admin_rloes_userid', $user['pers_id'])->countAllResults();
+
+                    if ($role > 0) {
+                        $this->setUserSession($user);
+                        return redirect()->to(base_url('admin/documents'));
+                    } else {
+                        $data['validation'] = \Config\Services::validation();
+                        $data['validation']->setError('username', 'คุณไม่มีสิทธิ์เข้าใช้งานระบบนี้');
+                    }
                 } else {
                     $data['validation'] = \Config\Services::validation();
                     $data['validation']->setError('username', 'ชื่อผู้ใช้ไม่ถูกต้อง');
@@ -148,7 +157,13 @@ class UserAuth extends \App\Controllers\BaseController
             
                 $googleService = new \Google_Service_Oauth2($this->googleClient);  
                 $googleUser = $googleService->userinfo->get();            
-                            
+                
+                // Check if email is from the organization domain
+                if (!preg_match('/@skj\.ac\.th$/i', $googleUser['email'])) {
+                    session()->setFlashdata('error', 'คุณไม่มีสิทธิ์ระบบนี้ (เฉพาะอีเมล @skj.ac.th)');
+                    return redirect()->to(base_url('auth/login'));
+                }
+
                 $CheckEmail = $DBPers->where('pers_username', $googleUser['email'])->get()->getRowArray();
 
                 if($CheckEmail){
@@ -165,6 +180,11 @@ class UserAuth extends \App\Controllers\BaseController
                                      ->where('admin_rloes_userid', $User['pers_id'])
                                      ->get()->getRowArray();
                     
+                    if (empty($User2['admin_rloes_status'])) {
+                        session()->setFlashdata('error', 'คุณไม่มีสิทธิ์เข้าใช้งานระบบนี้');
+                        return redirect()->to(base_url('auth/login'));
+                    }
+
                     $newdata = [
                         'pers_id'       => $User['pers_id'], // Using pers_id for consistency
                         'pers_firstname' => $User['pers_firstname'],
@@ -197,6 +217,14 @@ class UserAuth extends \App\Controllers\BaseController
 
     private function setUserSession($user)
     {
+        $db = \Config\Database::connect();
+        $DBrloes = $db->table('tb_admin_rloes');
+        
+        // Fetch roles if any
+        $User2 = $DBrloes->select('admin_rloes_status,GROUP_CONCAT(admin_rloes_nanetype) AS rloesAll')
+                         ->where('admin_rloes_userid', $user['pers_id'])
+                         ->get()->getRowArray();
+
         $data = [
             'pers_id'       => $user['pers_id'],
             'pers_firstname' => $user['pers_firstname'],
@@ -204,6 +232,8 @@ class UserAuth extends \App\Controllers\BaseController
             'pers_username'  => $user['pers_username'],
             'pers_img'       => $user['pers_img'],
             'isLoggedIn'     => true,
+            'rloes'          => $User2['rloesAll'] ?? null,
+            'status'         => $User2['admin_rloes_status'] ?? "Member"
         ];
 
         session()->set($data);

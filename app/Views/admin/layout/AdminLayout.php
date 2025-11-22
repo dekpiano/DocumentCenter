@@ -142,6 +142,15 @@
                     <div data-i18n="Categories">จัดการประเภทเอกสาร</div>
                   </a>
                 </li>
+                <?php if (session()->get('status') === 'Super Admin'): ?>
+                <li
+                  class="menu-item <?= current_url(true)->getSegment(2) == 'users' ? 'active' : '' ?>">
+                  <a href="<?= base_url('admin/users') ?>" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-user-pin"></i>
+                    <div data-i18n="Users">สิทธิ์การใช้งาน</div>
+                  </a>
+                </li>
+                <?php endif; ?>
               </ul>
             </div>
           </aside>

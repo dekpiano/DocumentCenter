@@ -38,7 +38,8 @@ $routes->group('admin', ['filter' => 'auth_filter'], function($routes) {
     // Users Management
     $routes->get('users', 'Admin\AdminUsers::index');
     $routes->get('users/search', 'Admin\AdminUsers::searchPersonnel');
-    $routes->post('users/add', 'Admin\AdminUsers::add');
+    $routes->get('users/edit/(:num)', 'Admin\AdminUsers::edit/$1'); // New route for fetching data for edit
+    $routes->post('users/save', 'Admin\AdminUsers::save'); // Change 'add' to 'save'
     $routes->post('users/delete/(:num)', 'Admin\AdminUsers::delete/$1');
 });
 $routes->get('admin/document/seed', 'Admin\AdminDocument::seedCategories');

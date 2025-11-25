@@ -4,6 +4,7 @@ use App\Controllers\BaseController;
 use App\Models\DocumentModel;
 use App\Models\CategoryModel;
 use App\Models\WorkgroupModel;
+use CodeIgniter\HTTP\CURLRequest;
 
 class AdminDocument extends BaseController
 {
@@ -11,7 +12,19 @@ class AdminDocument extends BaseController
 	{
 		helper(['form']);
 		$wgModel = new WorkgroupModel();
-		$data['work_groups'] = $wgModel->orderBy('id', 'ASC')->findAll();
+		$catModel = new CategoryModel();
+
+		// Pass user data to the view for UI adjustments
+		$data['user_status'] = session()->get('status');
+		$data['user_work_group_id'] = session()->get('work_group_id');
+		
+		// Adjust work groups dropdown based on user role
+		if ($data['user_status'] === 'SuperAdmin') {
+			$data['work_groups'] = $wgModel->orderBy('id', 'ASC')->findAll();
+		} else {
+			$data['work_groups'] = $wgModel->where('id', $data['user_work_group_id'])->findAll();
+		}
+
 		$data['categories'] = []; // Start with empty categories
 
 		if ($this->request->getMethod() === 'post') {
@@ -28,55 +41,94 @@ class AdminDocument extends BaseController
 			if (!$validate) {
 				$data['errors'] = $this->validator->getErrors();
 			} else {
+				// --- Authorization Check ---
+				$userStatus = session()->get('status');
+				$userWorkGroupId = session()->get('work_group_id');
+				$categoryId = $this->request->getPost('category_id');
+
+				if ($userStatus !== 'SuperAdmin') {
+					$category = $catModel->find($categoryId);
+					if (!$category || $category['work_group_id'] != $userWorkGroupId) {
+						$data['errors'] = ['file' => 'คุณสามารถอัปโหลดไฟล์ได้เฉพาะในกลุ่มงานของคุณเท่านั้น'];
+						echo view('admin/PageAdminDocuments/AdminUpload', $data);
+						return;
+					}
+				}
+				// --- End Authorization Check ---
+
 				$file = $this->request->getFile('file');
 
-				// ตรวจสอบว่ายังเป็นไฟล์ที่ถูกอัปโหลดอย่างถูกต้อง
-				if (! $file || ! $file->isValid() || $file->hasMoved()) {
+				// ตรวจสอบไฟล์เบื้องต้น
+				if (!$file || !$file->isValid() || $file->hasMoved()) {
 					$data['errors'] = ['file' => 'ไฟล์ไม่ถูกต้องหรือเกิดข้อผิดพลาดขณะอัปโหลด'];
 					echo view('admin/PageAdminDocuments/AdminUpload', $data);
 					return;
 				}
 
-				// เปลี่ยนจากการสร้างโฟลเดอร์ตรงนี้ให้เรียก helper:
-				$targetDir = $this->ensureUploadDir();
-
-				// เพิ่มการตรวจสอบ MIME แบบพื้นฐาน (เสริมจาก validation)
-				$allowedMimes = [
-					'application/pdf',
-					'application/msword',
-					'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-					'image/jpeg',
-					'image/png'
-				];
-				$mime = $file->getClientMimeType();
-				if (! in_array($mime, $allowedMimes)) {
-					$data['errors'] = ['file' => 'ประเภทไฟล์ไม่รองรับ'];
+				// ค้นหา Category และ Workgroup slugs เพื่อสร้าง path
+				// Re-fetch category details to be absolutely sure
+				$category = $catModel->find($categoryId);
+				if (!$category) {
+					$data['errors'] = ['file' => 'ไม่พบประเภทเอกสารที่ระบุ'];
+					echo view('admin/PageAdminDocuments/AdminUpload', $data);
+					return;
+				}
+				
+				$workgroup = $wgModel->find($category['work_group_id']);
+				if (!$workgroup) {
+					$data['errors'] = ['file' => 'ไม่พบกลุ่มงานที่เชื่อมโยงกับประเภทเอกสาร'];
 					echo view('admin/PageAdminDocuments/AdminUpload', $data);
 					return;
 				}
 
-				// ย้ายไฟล์ด้วยชื่อสุ่มและจัดการข้อผิดพลาด
-				$newName = $file->getRandomName();
-				try {
-					$file->move($targetDir, $newName);
+				$categorySlug = $category['slug'] ?? 'uncategorized';
+				$workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+				
+				$remotePath = "{$workgroupSlug}/{$categorySlug}";
 
+				// สร้างชื่อไฟล์ใหม่จากรหัสเอกสารและหัวข้อ
+				$officialId = $this->request->getPost('official_id');
+				$title = $this->request->getPost('title');
+				$extension = $file->getExtension();
+
+				// ใช้เฉพาะส่วนท้ายของ title เพื่อไม่ให้ชื่อไฟล์ยาวเกินไป
+				$safeTitle = strtok($title, " \n\t"); 
+				
+				$rawFilename = ($officialId ? $officialId . '_' : '') . $safeTitle;
+
+				// Sanitize the filename
+				$sanitizedFilename = preg_replace('/[^a-zA-Z0-9_\-\.]/', '', $rawFilename);
+				$sanitizedFilename = str_replace(' ', '_', $sanitizedFilename);
+				$sanitizedFilename = trim($sanitizedFilename, '_-');
+				
+				if (empty($sanitizedFilename)) {
+					$sanitizedFilename = 'document';
+				}
+
+				$desiredFilename = $sanitizedFilename . '_' . time() . '.' . $extension;
+
+
+				// อัปโหลดไปยังเซิร์ฟเวอร์ภายนอก
+				$uploadResult = $this->_uploadFileToRemoteServer($file, $remotePath, $desiredFilename);
+
+				if ($uploadResult['status'] === 'success') {
+					// บันทึกข้อมูลลงฐานข้อมูลเมื่ออัปโหลดสำเร็จ
 					$model = new DocumentModel();
 					$model->save([
 						'title' => $this->request->getPost('title'),
 						'official_id' => $this->request->getPost('official_id'),
-						'category_id' => $this->request->getPost('category_id') ?: null,
-						'filename' => $newName,
+						'category_id' => $categoryId ?: null,
+						'filename' => $uploadResult['filename'], // ใช้ชื่อไฟล์ใหม่ที่ได้จาก remote server
 						'original_name' => $file->getClientName(),
-						'mime' => $mime,
+						'mime' => $file->getClientMimeType(),
 						'size' => $file->getSize(),
-						'uploaded_by' => session()->get('pers_id') // Save the uploader's ID
+						'uploaded_by' => session()->get('pers_id')
 					]);
 
-					return redirect()->to('/')->with('success','อัปโหลดเรียบร้อย');
-				} catch (\Exception $e) {
-					// บันทึกข้อผิดพลาดง่าย ๆ (ไม่แสดงรายละเอียดเชิงเทคนิคให้ผู้ใช้)
-					log_message('error', 'Upload failed: ' . $e->getMessage());
-					$data['errors'] = ['file' => 'เกิดข้อผิดพลาดขณะบันทึกไฟล์ กรุณาลองใหม่'];
+					return redirect()->to('/admin/documents')->with('success', 'อัปโหลดไฟล์เรียบร้อย');
+				} else {
+					// กรณีอัปโหลดไปยัง remote server ไม่สำเร็จ
+					$data['errors'] = ['file' => $uploadResult['message']];
 				}
 			}
 		}
@@ -187,54 +239,219 @@ class AdminDocument extends BaseController
 		echo view('admin/PageAdminDocuments/AdminFiles', $data);
 	}
 
-	// เพิ่ม: ดาวน์โหลดไฟล์โดย id (ปลอดภัย ใช้ response->download)
+	// เปลี่ยนเป็น redirect ไปยังไฟล์โดยตรงเพื่อให้เปิดในแท็บใหม่
 	public function download($id = null)
 	{
-		if (! $id) {
-			return redirect()->back()->with('error', 'ไม่ระบุไฟล์ที่จะดาวน์โหลด');
+		if (!$id) {
+			// Or show a 404 page
+			return redirect()->back()->with('error', 'ไม่ระบุไฟล์');
 		}
 
-		$model = new DocumentModel();
-		$doc = $model->find($id);
-		if (! $doc) {
+		$docModel = new DocumentModel();
+		$catModel = new CategoryModel();
+		$wgModel  = new WorkgroupModel();
+		$doc = $docModel->find($id);
+
+		if (!$doc) {
 			return redirect()->back()->with('error', 'ไม่พบไฟล์ในระบบ');
 		}
 
-		$path = WRITEPATH . 'uploads/forms/' . $doc['filename'];
-		if (! is_file($path)) {
-			log_message('error', 'File not found on disk: ' . $path);
-			return redirect()->back()->with('error', 'ไฟล์ไม่พร้อมใช้งาน');
+		// ดึง Base URL จาก .env
+		$baseFileUrl = env('upload.server.baseurl');
+		if (!$baseFileUrl) {
+			log_message('error', 'The upload.server.baseurl is not defined in the .env file.');
+			return redirect()->back()->with('error', 'ตั้งค่าเซิร์ฟเวอร์ดาวน์โหลดไม่สมบูรณ์');
 		}
 
-		// ใช้ response->download เพื่อบังคับดาวน์โหลด และตั้งชื่อไฟล์ให้ตรงกับ original_name
-		return $this->response->download($path, $doc['original_name']);
+		// สร้าง path ของไฟล์บน remote server จาก slugs
+		$category = $catModel->find($doc['category_id']);
+		if (!$category) {
+			log_message('error', 'Could not determine remote path for document ID: ' . $id . '. Category not found.');
+			return redirect()->back()->with('error', 'ไม่สามารถระบุตำแหน่งไฟล์ได้: ไม่พบประเภทเอกสาร');
+		}
+		
+		$workgroup = $wgModel->find($category['work_group_id']);
+		if (!$workgroup) {
+			log_message('error', 'Could not determine remote path for document ID: ' . $id . '. Workgroup not found.');
+			return redirect()->back()->with('error', 'ไม่สามารถระบุตำแหน่งไฟล์ได้: ไม่พบกลุ่มงาน');
+		}
+
+		$categorySlug = $category['slug'] ?? 'uncategorized';
+		$workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+
+		// สร้าง URL เต็มไปยังไฟล์
+		$fileUrl = rtrim($baseFileUrl, '/') . '/' . $workgroupSlug . '/' . $categorySlug . '/' . rawurlencode($doc['filename']);
+
+		// สั่งให้เบราว์เซอร์ redirect ไปยัง URL ของไฟล์โดยตรง
+		return redirect()->to($fileUrl);
 	}
+
+    /**
+     * Upload a file to the remote server.
+     *
+     * @param \CodeIgniter\HTTP\Files\UploadedFile $file The file object.
+     * @param string $remotePath The path on the remote server.
+     * @return array The result of the upload.
+     */
+    private function _uploadFileToRemoteServer($file, string $remotePath, string $desiredFilename): array
+    {
+        $uploadUrl = env('upload.server.url');
+        $authToken = env('upload.secret.token');
+
+        if (!$uploadUrl || !$authToken) {
+            log_message('error', 'Upload server URL or auth token is not configured in .env file.');
+            return ['status' => 'error', 'message' => 'ตั้งค่าเซิร์ฟเวอร์อัปโหลดไม่สมบูรณ์'];
+        }
+
+        try {
+            $client = service('curlrequest');
+
+            $postData = [
+                'path'             => $remotePath,
+                'desired_filename' => $desiredFilename, // ส่งชื่อไฟล์ที่ต้องการไปด้วย
+                'file'             => new \CURLFile($file->getTempName(), $file->getMimeType(), $file->getClientName())
+            ];
+
+            $response = $client->post($uploadUrl, [
+                'multipart' => $postData,
+                'headers' => [
+                    'X-Auth-Token' => $authToken
+                ],
+                'http_errors' => false
+            ]);
+
+            $statusCode = $response->getStatusCode();
+            $body = json_decode($response->getBody(), true);
+
+            if ($statusCode === 200 && isset($body['status']) && $body['status'] === 'success') {
+                return [
+                    'status' => 'success',
+                    'filename' => $body['filename'],
+                    'remote_path' => $remotePath
+                ];
+            } else {
+                $errorMessage = $body['message'] ?? 'An unknown error occurred during file upload.';
+                log_message('error', "Remote upload failed: {$errorMessage} (Status: {$statusCode})");
+                return ['status' => 'error', 'message' => "ไม่สามารถอัปโหลดไฟล์ได้: {$errorMessage}"];
+            }
+        } catch (\Exception $e) {
+            log_message('error', 'cURL Error during upload: ' . $e->getMessage());
+            return ['status' => 'error', 'message' => 'เกิดข้อผิดพลาดในการเชื่อมต่อ: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Delete a file from the remote server.
+     *
+     * @param string $remoteFilePath The full path to the file on the remote server.
+     * @return bool True on success, false on failure.
+     */
+    private function _deleteFileFromRemoteServer(string $remoteFilePath): bool
+    {
+        $deleteUrl = env('upload.server.delete.url');
+        $authToken = env('upload.secret.token');
+
+        if (!$deleteUrl || !$authToken) {
+            log_message('error', 'Delete server URL or auth token is not configured in .env file.');
+            return false;
+        }
+
+        try {
+            $client = service('curlrequest');
+
+            // The delete.php script expects path and a 'files' array
+            $path = dirname($remoteFilePath);
+            $filename = basename($remoteFilePath);
+             $jsonData = json_encode([
+                'path' => $path,
+                'files' => [$filename]
+            ]);
+
+            $response = $client->setBody($jsonData)->post($deleteUrl, [
+                'headers' => [
+                    'Content-Type' => 'application/json',
+                    'X-Auth-Token' => $authToken
+                ],
+                'http_errors' => false
+            ]);
+
+            $statusCode = $response->getStatusCode();
+            $body = json_decode($response->getBody(), true);
+
+            if ($statusCode === 200 && isset($body['status']) && ($body['status'] === 'success' || $body['status'] === 'partial_success')) {
+                if (!empty($body['failed'])) {
+                    log_message('warning', 'A file failed to delete on remote server: ' . json_encode($body['failed']));
+                }
+                return true;
+            } else {
+                $errorMessage = $body['message'] ?? 'An unknown error occurred during file deletion.';
+                log_message('error', "Remote file deletion failed: {$errorMessage} (Status: {$statusCode})");
+                return false;
+            }
+        } catch (\Exception $e) {
+            log_message('error', 'cURL Error during deletion: ' . $e->getMessage());
+            return false;
+        }
+    }
 
 	// เพิ่ม: ลบไฟล์ (metadata + ไฟล์จริง) โดย id
 	public function delete($id = null)
 	{
-		if (! $id) {
+		if (!$id) {
 			return redirect()->back()->with('error', 'ไม่ระบุไฟล์ที่จะลบ');
 		}
 
-		$model = new DocumentModel();
-		$doc = $model->find($id);
-		if (! $doc) {
+		$docModel = new DocumentModel();
+		$catModel = new CategoryModel();
+		$wgModel  = new WorkgroupModel();
+		$doc = $docModel->find($id);
+
+		if (!$doc) {
 			return redirect()->back()->with('error', 'ไม่พบไฟล์ในระบบ');
 		}
 
-		$path = WRITEPATH . 'uploads/forms/' . $doc['filename'];
+		// --- Authorization Check ---
+		$userStatus = session()->get('status');
+		$userWorkGroupId = session()->get('work_group_id');
+
+		if ($userStatus !== 'SuperAdmin') {
+			$category = $catModel->find($doc['category_id']);
+			$docWorkGroupId = $category['work_group_id'] ?? null;
+
+			if ($docWorkGroupId !== $userWorkGroupId) {
+				return redirect()->back()->with('error', 'คุณไม่มีสิทธิ์ลบไฟล์ของกลุ่มงานอื่น');
+			}
+		}
+		// --- End Authorization Check ---
 
 		try {
-			// ลบไฟล์จากดิสก์ (ถ้ามี)
-			if (is_file($path)) {
-				@unlink($path);
+			// สร้าง path ของไฟล์บน remote server จาก slugs
+			$category = $catModel->find($doc['category_id']); // Re-fetch for safety, though we have it
+			if ($category) {
+				$workgroup = $wgModel->find($category['work_group_id']);
+				if ($workgroup) {
+					$categorySlug = $category['slug'] ?? 'uncategorized';
+					$workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+					
+					$remoteFilePath = "{$workgroupSlug}/{$categorySlug}/{$doc['filename']}";
+
+					// สั่งลบไฟล์จาก remote server
+					if (!$this->_deleteFileFromRemoteServer($remoteFilePath)) {
+						// หากลบไม่สำเร็จ ให้ log ไว้ แต่ยังคงดำเนินการลบข้อมูลใน DB ต่อ
+						log_message('warning', 'Failed to delete remote file, but proceeding with DB record deletion: ' . $remoteFilePath);
+					}
+				} else {
+					log_message('warning', 'Could not determine remote path for document ID: ' . $id . '. Workgroup not found.');
+				}
+			} else {
+				log_message('warning', 'Could not determine remote path for document ID: ' . $id . '. Category not found.');
 			}
 
-			// ลบเรคคอร์ดจากฐานข้อมูล
-			$model->delete($id);
+			// ลบเรคคอร์ดจากฐานข้อมูลเสมอ ไม่ว่าการลบไฟล์ข้างบนจะสำเร็จหรือไม่
+			$docModel->delete($id);
 
-			return redirect()->back()->with('success', 'ลบไฟล์เรียบร้อยแล้ว');
+			return redirect()->to('/admin/documents')->with('success', 'ลบไฟล์เรียบร้อยแล้ว');
+			
 		} catch (\Exception $e) {
 			log_message('error', 'Delete failed for id ' . $id . ': ' . $e->getMessage());
 			return redirect()->back()->with('error', 'เกิดข้อผิดพลาดขณะลบไฟล์');
@@ -273,18 +490,5 @@ class AdminDocument extends BaseController
 		return redirect()->back()->with('success', 'สร้างหมวดหมู่เริ่มต้น: '.implode(', ', $created));
 	}
 
-	// เพิ่ม: สร้าง/คืนค่าโฟลเดอร์อัปโหลดเดียวกันทุกที่
-	private function ensureUploadDir(): string
-	{
-		$dir = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . 'forms' . DIRECTORY_SEPARATOR;
-		if (! is_dir($dir)) {
-			@mkdir($dir, 0755, true);
-			// ถ้าต้องการ บันทึกสิทธิ์หรือ log เมื่อสร้างไม่ได้
-			if (! is_dir($dir)) {
-				log_message('error', 'Cannot create upload dir: '.$dir);
-				throw new \RuntimeException('ไม่สามารถสร้างโฟลเดอร์อัปโหลดได้');
-			}
-		}
-		return $dir;
-	}
+
 }

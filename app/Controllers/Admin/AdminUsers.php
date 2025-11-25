@@ -13,11 +13,16 @@ class AdminUsers extends BaseController
         }
 
         $db = \Config\Database::connect();
-        // Join tb_admin_rloes with tb_personnel to get user details
-        // Note: tb_admin_rloes uses 'admin_rloes_userid' which corresponds to 'pers_id'
+        $wgModel = new \App\Models\WorkgroupModel();
+
+        // Fetch all work groups for the dropdown in the modal
+        $data['work_groups'] = $wgModel->orderBy('name', 'ASC')->findAll();
+
+        // Join tb_admin_rloes with tb_personnel and tb_doc_work_groups
         $builder = $db->table('tb_admin_rloes');
-        $builder->select('tb_admin_rloes.*, tb_personnel.pers_firstname, tb_personnel.pers_lastname, tb_personnel.pers_username, tb_personnel.pers_img');
+        $builder->select('tb_admin_rloes.*, tb_personnel.pers_firstname, tb_personnel.pers_lastname, tb_personnel.pers_username, tb_personnel.pers_img, tb_doc_work_groups.name as work_group_name');
         $builder->join('skjacth_personnel.tb_personnel', 'tb_personnel.pers_id = tb_admin_rloes.admin_rloes_userid', 'left');
+        $builder->join('tb_doc_work_groups', 'tb_doc_work_groups.id = tb_admin_rloes.work_group_id', 'left'); // Join to get workgroup name
         
         $data['users'] = $builder->get()->getResultArray();
         
@@ -33,14 +38,19 @@ class AdminUsers extends BaseController
         $term = $this->request->getGet('term');
         $model = new PersonnelModel();
         
-        // Search by firstname, lastname, or username
-        $results = $model->groupStart()
+        $builder = $model->builder(); // Get the query builder
+
+       
+            // Otherwise, search by name or username (for Select2's live search)
+            $builder->groupStart()
                         ->like('pers_firstname', $term)
                         ->orLike('pers_lastname', $term)
                         ->orLike('pers_username', $term)
-                        ->groupEnd()
-                        ->limit(10)
-                        ->find();
+                        ->orLike('pers_id', $term)
+                    ->groupEnd();
+       
+        
+        $results = $builder->limit(10)->get()->getResultArray(); // Corrected: use get()->getResultArray() for Query Builder
                         
         $response = [];
         foreach ($results as $user) {
@@ -54,11 +64,43 @@ class AdminUsers extends BaseController
         return $this->response->setJSON($response);
     }
 
-    public function add()
+    /**
+     * AJAX endpoint to fetch a single role's data for editing.
+     * Assumes $id is the primary key of tb_admin_rloes.
+     */
+    public function edit($id = null)
+    {
+        if (!$this->request->isAJAX()) {
+            return $this->response->setStatusCode(403);
+        }
+
+        if ($id === null) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'ไม่ระบุ ID สิทธิ์ผู้ใช้งาน']);
+        }
+
+        $db = \Config\Database::connect();
+        $builder = $db->table('tb_admin_rloes');
+        $role = $builder->where('admin_rloes_id', $id)->get()->getRowArray(); // Corrected: assume 'id' is PK and use get()->getRowArray()
+
+        if (!$role) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'ไม่พบสิทธิ์ผู้ใช้งานที่ระบุ']);
+        }
+
+        return $this->response->setJSON(['status' => 'success', 'data' => $role]);
+    }
+
+    public function save()
     {
         if ($this->request->getMethod() === 'post') {
+            $adminRloesId = $this->request->getPost('admin_rloes_id'); // Optional, for editing
             $userId = $this->request->getPost('user_id');
-            $role = $this->request->getPost('role'); // Admin, Member, etc.
+            $role = $this->request->getPost('role');
+            $workGroupId = $this->request->getPost('work_group_id');
+
+            // Convert empty string to NULL for database
+            if ($workGroupId === '') {
+                $workGroupId = null;
+            }
 
             if (!$userId || !$role) {
                 return redirect()->back()->with('error', 'กรุณาระบุข้อมูลให้ครบถ้วน');
@@ -67,23 +109,26 @@ class AdminUsers extends BaseController
             $db = \Config\Database::connect();
             $builder = $db->table('tb_admin_rloes');
 
-            // Check if user already exists
-            $exists = $builder->where('admin_rloes_userid', $userId)->countAllResults();
+            $data = [
+                'admin_rloes_status' => $role,
+                'admin_rloes_nanetype' => 'DocumentCenter',
+                'work_group_id' => $workGroupId
+            ];
 
-            if ($exists > 0) {
-                // Update existing role
-                $builder->where('admin_rloes_userid', $userId)->update([
-                    'admin_rloes_status' => $role,
-                    'admin_rloes_nanetype' => 'DocumentCenter' // Assuming this is the system type
-                ]);
+            if ($adminRloesId) {
+                // Update existing role by its primary key
+                $builder->where('admin_rloes_id', $adminRloesId)->update($data);
                 return redirect()->back()->with('success', 'อัปเดตสิทธิ์ผู้ใช้งานเรียบร้อยแล้ว');
             } else {
+                // Check if user already exists for adding
+                $exists = $builder->where('admin_rloes_userid', $userId)->countAllResults();
+                if ($exists > 0) {
+                    return redirect()->back()->with('error', 'ผู้ใช้งานนี้มีสิทธิ์อยู่แล้ว กรุณาแก้ไขแทนการเพิ่มใหม่');
+                }
+
                 // Insert new role
-                $builder->insert([
-                    'admin_rloes_userid' => $userId,
-                    'admin_rloes_status' => $role,
-                    'admin_rloes_nanetype' => 'DocumentCenter'
-                ]);
+                $data['admin_rloes_userid'] = $userId;
+                $builder->insert($data);
                 return redirect()->back()->with('success', 'เพิ่มผู้ใช้งานเรียบร้อยแล้ว');
             }
         }

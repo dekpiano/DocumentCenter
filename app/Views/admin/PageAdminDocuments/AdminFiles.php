@@ -45,7 +45,7 @@
                                         <td><?= esc($doc['original_name']) ?></td>
                                         <td><?= date('Y-m-d', strtotime($doc['created_at'])) ?></td>
                                         <td>
-                                            <a href="<?= site_url('admin/document/download/' . $doc['id']) ?>" class="btn btn-xs btn-success">
+                                            <a href="<?= site_url('admin/document/download/' . $doc['id']) ?>" class="me-3 btn btn-xs btn-warning" target="_blank" rel="noopener noreferrer">
                                                 <i class="bx bx-download"></i>
                                             </a>
                                             <form method="post" action="<?= site_url('admin/document/delete/' . $doc['id']) ?>"

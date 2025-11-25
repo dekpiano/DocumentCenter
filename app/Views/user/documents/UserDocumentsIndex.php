@@ -154,7 +154,7 @@ function getFileIconClass($filename) {
                                                 <td><span class="badge bg-label-primary"><?= esc($catGroup['category']['name']) ?></span></td>
                                                 <td><?= esc($doc['official_id'] ?? '-') ?></td>
                                                 <td class="text-end">
-                                                    <a href="<?= base_url('download/' . $doc['id']) ?>" class="btn btn-sm btn-primary">
+                                                    <a href="<?= base_url('download/' . $doc['id']) ?>" class="btn btn-sm btn-primary" target="_blank" rel="noopener noreferrer">
                                                         <i class="bx bxs-download"></i> ดาวน์โหลด
                                                     </a>
                                                 </td>

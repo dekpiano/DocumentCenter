@@ -95,19 +95,45 @@ class UserDocument extends \App\Controllers\BaseController
         return view('user/documents/UserDocumentsIndex', $data);
     }
 
-    // ดาวน์โหลดไฟล์
+    // ดาวน์โหลดไฟล์ (เปลี่ยนเป็น redirect เพื่อเปิดในแท็บใหม่)
     public function download($id)
     {
-        $model = new DocumentModel();
-        $doc = $model->find($id);
+        $docModel = new DocumentModel();
+        $catModel = new CategoryModel();
+        $wgModel  = new WorkgroupModel();
+        $doc = $docModel->find($id);
+
         if (!$doc) {
-            return redirect()->back()->with('error', 'ไม่พบไฟล์');
+            return redirect()->back()->with('error', 'ไม่พบไฟล์ในระบบ');
         }
-        $path = WRITEPATH . 'uploads/forms/' . $doc['filename'];
-        if (!is_file($path)) {
-            log_message('error', 'File not found: ' . $path);
-            return redirect()->back()->with('error', 'ไฟล์ไม่พร้อมใช้งาน');
+
+        // ดึง Base URL จาก .env
+        $baseFileUrl = env('upload.server.baseurl');
+        if (!$baseFileUrl) {
+            log_message('error', 'The upload.server.baseurl is not defined in the .env file.');
+            return redirect()->back()->with('error', 'ตั้งค่าเซิร์ฟเวอร์ดาวน์โหลดไม่สมบูรณ์');
         }
-        return $this->response->download($path, $doc['original_name']);
+
+        // สร้าง path ของไฟล์บน remote server จาก slugs
+        $category = $catModel->find($doc['category_id']);
+        if (!$category) {
+            log_message('error', 'Could not determine remote path for document ID: ' . $id . '. Category not found.');
+            return redirect()->back()->with('error', 'ไม่สามารถระบุตำแหน่งไฟล์ได้: ไม่พบประเภทเอกสาร');
+        }
+        
+        $workgroup = $wgModel->find($category['work_group_id']);
+        if (!$workgroup) {
+            log_message('error', 'Could not determine remote path for document ID: ' . $id . '. Workgroup not found.');
+            return redirect()->back()->with('error', 'ไม่สามารถระบุตำแหน่งไฟล์ได้: ไม่พบกลุ่มงาน');
+        }
+
+        $categorySlug = $category['slug'] ?? 'uncategorized';
+        $workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+
+        // สร้าง URL เต็มไปยังไฟล์
+        $fileUrl = rtrim($baseFileUrl, '/') . '/' . $workgroupSlug . '/' . $categorySlug . '/' . rawurlencode($doc['filename']);
+
+        // สั่งให้เบราว์เซอร์ redirect ไปยัง URL ของไฟล์โดยตรง
+        return redirect()->to($fileUrl);
     }
 }

@@ -14,7 +14,7 @@
                     </div>
                 <?php endif; ?>
 
-                <form method="post" enctype="multipart/form-data">
+                <form id="uploadForm" method="post" enctype="multipart/form-data">
                     <?= csrf_field() ?>
                     
                     <div class="form-floating mb-3">
@@ -49,7 +49,7 @@
                         <input type="file" name="file" id="file" class="form-control" required>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">อัปโหลด</button>
+                    <button type="submit" id="uploadButton" class="btn btn-primary">อัปโหลด</button>
                 </form>
             </div>
         </div>
@@ -60,6 +60,18 @@
 <?= $this->section('foot_scripts') ?>
 <script>
 $(document).ready(function() {
+    // --- Permissions UI Logic ---
+    var userStatus = "<?= esc($user_status, 'js') ?>";
+    var userWorkGroupId = "<?= esc($user_work_group_id, 'js') ?>";
+
+    if (userStatus !== 'SuperAdmin' && userWorkGroupId) {
+        var workGroupSelect = $('#work_group_select');
+        // Set the value, disable the dropdown, and trigger the change event to load categories
+        workGroupSelect.val(userWorkGroupId).prop('disabled', true).trigger('change');
+    }
+    // --- End Permissions UI Logic ---
+
+    // Logic for dependent dropdowns
     $('#work_group_select').on('change', function() {
         var workGroupId = $(this).val();
         var categorySelect = $('#category_select');
@@ -92,6 +104,20 @@ $(document).ready(function() {
         } else {
             categorySelect.html('<option value="">-- กรุณาเลือกกลุ่มงานก่อน --</option>').prop('disabled', true);
         }
+    });
+
+    // Logic for loading indicator on submit
+    $('#uploadForm').on('submit', function() {
+        var button = $('#uploadButton');
+        
+        // Basic validation check: ensure a file is selected.
+        if ($('#file')[0].files.length === 0) {
+            // The 'required' attribute should prevent this, but it's a good fallback.
+            return; 
+        }
+
+        button.prop('disabled', true);
+        button.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> กำลังอัปโหลด...');
     });
 });
 </script>

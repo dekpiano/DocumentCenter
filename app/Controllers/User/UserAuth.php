@@ -175,27 +175,29 @@ class UserAuth extends \App\Controllers\BaseController
                     $DBPers->where('pers_username', $googleUser['email'])->update($UserData);
 
                     $User = $DBPers->where('pers_username', $googleUser['email'])->get()->getRowArray();
-                    // Fetch roles if any
-                    $User2 = $DBrloes->select('admin_rloes_status,GROUP_CONCAT(admin_rloes_nanetype) AS rloesAll')
+                    // Fetch roles and work_group_id
+                    $userRole = $DBrloes->select('admin_rloes_status, work_group_id, GROUP_CONCAT(admin_rloes_nanetype) AS rloesAll')
                                      ->where('admin_rloes_userid', $User['pers_id'])
+                                     ->groupBy('admin_rloes_userid, admin_rloes_status, work_group_id')
                                      ->get()->getRowArray();
                     
-                    if (empty($User2['admin_rloes_status'])) {
+                    if (empty($userRole['admin_rloes_status'])) {
                         session()->setFlashdata('error', 'คุณไม่มีสิทธิ์เข้าใช้งานระบบนี้');
                         return redirect()->to(base_url('auth/login'));
                     }
 
                     $newdata = [
-                        'pers_id'       => $User['pers_id'], // Using pers_id for consistency
+                        'pers_id'        => $User['pers_id'],
                         'pers_firstname' => $User['pers_firstname'],
                         'pers_lastname'  => $User['pers_lastname'],
                         'pers_username'  => $User['pers_username'],
                         'pers_img'       => $User['pers_img'],
                         'isLoggedIn'     => true,
-                        'google_id'      => $googleUser['id'], // Store Google ID
+                        'google_id'      => $googleUser['id'],
                         'email'          => $googleUser['email'],
-                        'rloes'          => $User2['rloesAll'] ?? null,
-                        'status'         => $User2['admin_rloes_status'] ?? "Member"
+                        'rloes'          => $userRole['rloesAll'] ?? null,
+                        'status'         => $userRole['admin_rloes_status'] ?? "Member",
+                        'work_group_id'  => $userRole['work_group_id'] ?? null, // Add work_group_id to session
                     ];                
                     session()->set($newdata);  
                     
@@ -220,20 +222,22 @@ class UserAuth extends \App\Controllers\BaseController
         $db = \Config\Database::connect();
         $DBrloes = $db->table('tb_admin_rloes');
         
-        // Fetch roles if any
-        $User2 = $DBrloes->select('admin_rloes_status,GROUP_CONCAT(admin_rloes_nanetype) AS rloesAll')
+        // Fetch roles and work_group_id
+        $userRole = $DBrloes->select('admin_rloes_status, work_group_id, GROUP_CONCAT(admin_rloes_nanetype) AS rloesAll')
                          ->where('admin_rloes_userid', $user['pers_id'])
+                         ->groupBy('admin_rloes_userid, admin_rloes_status, work_group_id') // Group by fields that are the same for the user
                          ->get()->getRowArray();
 
         $data = [
-            'pers_id'       => $user['pers_id'],
+            'pers_id'        => $user['pers_id'],
             'pers_firstname' => $user['pers_firstname'],
             'pers_lastname'  => $user['pers_lastname'],
             'pers_username'  => $user['pers_username'],
             'pers_img'       => $user['pers_img'],
             'isLoggedIn'     => true,
-            'rloes'          => $User2['rloesAll'] ?? null,
-            'status'         => $User2['admin_rloes_status'] ?? "Member"
+            'rloes'          => $userRole['rloesAll'] ?? null,
+            'status'         => $userRole['admin_rloes_status'] ?? "Member",
+            'work_group_id'  => $userRole['work_group_id'] ?? null, // Add work_group_id to session
         ];
 
         session()->set($data);

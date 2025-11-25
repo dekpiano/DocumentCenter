@@ -60,17 +60,6 @@
 <?= $this->section('foot_scripts') ?>
 <script>
 $(document).ready(function() {
-    // --- Permissions UI Logic ---
-    var userStatus = "<?= esc($user_status, 'js') ?>";
-    var userWorkGroupId = "<?= esc($user_work_group_id, 'js') ?>";
-
-    if (userStatus !== 'SuperAdmin' && userWorkGroupId) {
-        var workGroupSelect = $('#work_group_select');
-        // Set the value, disable the dropdown, and trigger the change event to load categories
-        workGroupSelect.val(userWorkGroupId).prop('disabled', true).trigger('change');
-    }
-    // --- End Permissions UI Logic ---
-
     // Logic for dependent dropdowns
     $('#work_group_select').on('change', function() {
         var workGroupId = $(this).val();
@@ -105,6 +94,24 @@ $(document).ready(function() {
             categorySelect.html('<option value="">-- กรุณาเลือกกลุ่มงานก่อน --</option>').prop('disabled', true);
         }
     });
+
+    // --- Permissions UI Logic ---
+    var userStatus = "<?= esc($user_status, 'js') ?>";
+    var userWorkGroupId = "<?= esc($user_work_group_id, 'js') ?>";
+    var workGroupSelect = $('#work_group_select');
+
+    // Pre-select work group if the user belongs to one
+    if (userWorkGroupId) {
+        workGroupSelect.val(userWorkGroupId).trigger('change');
+
+        // Disable the work group dropdown only for non-SuperAdmins AND non-Admins
+        if (userStatus !== 'Super Admin' && userStatus !== 'Admin') {
+            workGroupSelect.prop('disabled', true);
+        }
+    } else {
+        // User does not have a work group ID. Manual selection required.
+    }
+    // --- End Permissions UI Logic ---
 
     // Logic for loading indicator on submit
     $('#uploadForm').on('submit', function() {

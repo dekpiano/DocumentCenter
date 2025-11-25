@@ -19,7 +19,7 @@ class AdminDocument extends BaseController
 		$data['user_work_group_id'] = session()->get('work_group_id');
 		
 		// Adjust work groups dropdown based on user role
-		if ($data['user_status'] === 'SuperAdmin') {
+		if ($data['user_status'] === 'Super Admin' || $data['user_status'] === 'Admin') {
 			$data['work_groups'] = $wgModel->orderBy('id', 'ASC')->findAll();
 		} else {
 			$data['work_groups'] = $wgModel->where('id', $data['user_work_group_id'])->findAll();

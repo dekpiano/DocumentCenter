@@ -46,7 +46,7 @@ class AdminDocument extends BaseController
 				$userWorkGroupId = session()->get('work_group_id');
 				$categoryId = $this->request->getPost('category_id');
 
-				if ($userStatus !== 'SuperAdmin') {
+				if ($userStatus !== 'Super Admin' && $userStatus !== 'Admin') {
 					$category = $catModel->find($categoryId);
 					if (!$category || $category['work_group_id'] != $userWorkGroupId) {
 						$data['errors'] = ['file' => 'คุณสามารถอัปโหลดไฟล์ได้เฉพาะในกลุ่มงานของคุณเท่านั้น'];

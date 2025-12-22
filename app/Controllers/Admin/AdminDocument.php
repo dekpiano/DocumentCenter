@@ -413,13 +413,18 @@ class AdminDocument extends BaseController
 		// --- Authorization Check ---
 		$userStatus = session()->get('status');
 		$userWorkGroupId = session()->get('work_group_id');
+		$userPersId = session()->get('pers_id');
 
-		if ($userStatus !== 'SuperAdmin') {
+		if ($userStatus !== 'Super Admin' && $userStatus !== 'Admin') {
 			$category = $catModel->find($doc['category_id']);
 			$docWorkGroupId = $category['work_group_id'] ?? null;
 
-			if ($docWorkGroupId !== $userWorkGroupId) {
-				return redirect()->back()->with('error', 'คุณไม่มีสิทธิ์ลบไฟล์ของกลุ่มงานอื่น');
+			// ตรวจสอบความถูกต้อง: เป็นเจ้าของไฟล์ หรือ อยู่ในกลุ่มงานเดียวกัน
+			$isOwner = ($doc['uploaded_by'] == $userPersId);
+			$isSameGroup = ($docWorkGroupId && $docWorkGroupId == $userWorkGroupId);
+
+			if (!$isOwner && !$isSameGroup) {
+				return redirect()->back()->with('error', 'คุณมีสิทธิ์ลบได้เฉพาะไฟล์ที่คุณเพิ่มเอง หรือไฟล์ที่อยู่ในกลุ่มงานที่คุณสังกัดเท่านั้น');
 			}
 		}
 		// --- End Authorization Check ---

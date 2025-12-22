@@ -28,10 +28,10 @@ class Database extends Config
      */
     public array $default = [
         'DSN'          => '',
-        'hostname'     => 'localhost',
-        'username'     => '',
-        'password'     => '',
-        'database'     => '',
+        'hostname'     => 'db',
+        'username'     => 'root',
+        'password'     => 'rootpassword',
+        'database'     => 'skjacth_document_center',
         'DBDriver'     => 'MySQLi',
         'DBPrefix'     => '',
         'pConnect'     => false,
@@ -55,9 +55,9 @@ class Database extends Config
      */
     public array $personnel = [
         'DSN'          => '',
-        'hostname'     => 'localhost',
+        'hostname'     => 'db',
         'username'     => 'root', // Assuming XAMPP default
-        'password'     => '',     // Assuming XAMPP default
+        'password'     => 'rootpassword',     // Assuming XAMPP default
         'database'     => 'skjacth_personnel',
         'DBDriver'     => 'MySQLi',
         'DBPrefix'     => '',

@@ -55,8 +55,7 @@ class UserAuth extends \App\Controllers\BaseController
     protected $logger;
 
     function __construct(){
-        $path = dirname(dirname(dirname(dirname(dirname((dirname(__FILE__)))))));
-		require $path . '/librarie_skj/google_sheet/vendor/autoload.php';
+		require SHARED_LIB_PATH . '/google_sheet/vendor/autoload.php';
         
         $googleConfig = config('Google');
         $this->googleClient = new \Google_Client();

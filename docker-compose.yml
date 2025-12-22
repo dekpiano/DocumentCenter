@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: doccenter2025_app
+    ports:
+      - "8087:443"  # Port for Document Center
+    volumes:
+      - .:/var/www/html:cached
+      - /var/www/html/vendor
+      - D:/librarie_skj:/home/skjacth/domains/skj.ac.th/public_html/librarie_skj:cached
+    environment:
+      # Database connection settings for CodeIgniter
+      DB_HOST: skj2025_db
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: rootpassword
+      # Database names
+      DB_DATABASE: skjacth_document_center
+      DB_DATABASE_PERSONNEL: skjacth_personnel
+    networks:
+      - skj2025_default
+    restart: unless-stopped
+
+networks:
+  skj2025_default:
+    external: true

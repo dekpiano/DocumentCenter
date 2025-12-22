@@ -125,7 +125,9 @@ class AdminDocument extends BaseController
 						'uploaded_by' => session()->get('pers_id')
 					]);
 
-					return redirect()->to('/admin/documents')->with('success', 'อัปโหลดไฟล์เรียบร้อย');
+					$cat = $catModel->find($categoryId);
+					$wgId = $cat['work_group_id'] ?? '';
+					return redirect()->to('/admin/documents?wg=' . $wgId)->with('success', 'อัปโหลดไฟล์เรียบร้อย');
 				} else {
 					// กรณีอัปโหลดไปยัง remote server ไม่สำเร็จ
 					$data['errors'] = ['file' => $uploadResult['message']];
@@ -236,6 +238,7 @@ class AdminDocument extends BaseController
 		}
 
 		$data['grouped_documents'] = $grouped_documents;
+		$data['active_wg_id'] = $this->request->getGet('wg');
 		echo view('admin/PageAdminDocuments/AdminFiles', $data);
 	}
 
@@ -394,6 +397,134 @@ class AdminDocument extends BaseController
         }
     }
 
+	public function edit($id = null)
+	{
+		if (!$id) return redirect()->back()->with('error', 'ไม่ระบุไฟล์');
+
+		$docModel = new DocumentModel();
+		$wgModel = new WorkgroupModel();
+		$catModel = new CategoryModel();
+
+		$doc = $docModel->find($id);
+		if (!$doc) return redirect()->back()->with('error', 'ไม่พบไฟล์');
+
+		// --- Authorization Check ---
+		$userStatus = session()->get('status');
+		$userWorkGroupId = session()->get('work_group_id');
+		$userPersId = session()->get('pers_id');
+
+		if ($userStatus !== 'Super Admin' && $userStatus !== 'Admin') {
+			$category = $catModel->find($doc['category_id']);
+			$docWorkGroupId = $category['work_group_id'] ?? null;
+			if ($doc['uploaded_by'] != $userPersId && $docWorkGroupId != $userWorkGroupId) {
+				return redirect()->back()->with('error', 'คุณไม่มีสิทธิ์แก้ไขไฟล์นี้');
+			}
+		}
+
+		$data['doc'] = $doc;
+		$data['user_status'] = $userStatus;
+		$data['user_work_group_id'] = $userWorkGroupId;
+		
+		if ($userStatus === 'Super Admin' || $userStatus === 'Admin') {
+			$data['work_groups'] = $wgModel->orderBy('id', 'ASC')->findAll();
+		} else {
+			$data['work_groups'] = $wgModel->where('id', $userWorkGroupId)->findAll();
+		}
+
+		// Get the work group ID for the current category to pre-select it
+		$currentCategory = $catModel->find($doc['category_id']);
+		$data['current_work_group_id'] = $currentCategory['work_group_id'] ?? null;
+
+		echo view('admin/PageAdminDocuments/AdminEdit', $data);
+	}
+
+	public function update($id = null)
+	{
+		if (!$id) return redirect()->back()->with('error', 'ไม่ระบุไฟล์');
+
+		$docModel = new DocumentModel();
+		$catModel = new CategoryModel();
+		$wgModel = new WorkgroupModel();
+
+		$doc = $docModel->find($id);
+		if (!$doc) return redirect()->back()->with('error', 'ไม่พบไฟล์');
+
+		// --- Authorization Check (same as edit) ---
+		$userStatus = session()->get('status');
+		$userWorkGroupId = session()->get('work_group_id');
+		$userPersId = session()->get('pers_id');
+
+		if ($userStatus !== 'Super Admin' && $userStatus !== 'Admin') {
+			$category = $catModel->find($doc['category_id']);
+			$docWorkGroupId = $category['work_group_id'] ?? null;
+			if ($doc['uploaded_by'] != $userPersId && $docWorkGroupId != $userWorkGroupId) {
+				return redirect()->back()->with('error', 'คุณไม่มีสิทธิ์แก้ไขไฟล์นี้');
+			}
+		}
+
+		$validate = $this->validate([
+			'title' => 'required|max_length[255]',
+			'official_id' => 'permit_empty|max_length[255]',
+			'category_id' => 'required|is_natural_no_zero',
+			'file' => [
+				'rules' => 'permit_empty|max_size[file,5120]|ext_in[file,pdf,doc,docx,jpg,png]',
+				'label' => 'ไฟล์'
+			]
+		]);
+
+		if (!$validate) {
+			return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+		}
+
+		$categoryId = $this->request->getPost('category_id');
+		$updateData = [
+			'title' => $this->request->getPost('title'),
+			'official_id' => $this->request->getPost('official_id'),
+			'category_id' => $categoryId
+		];
+
+		$file = $this->request->getFile('file');
+		if ($file && $file->isValid() && !$file->hasMoved()) {
+			// If new file uploaded, delete old one and upload new one
+			
+			// 1. Determine paths
+			$category = $catModel->find($categoryId);
+			$workgroup = $wgModel->find($category['work_group_id']);
+			$remotePath = "{$workgroup['slug']}/{$category['slug']}";
+
+			// Sanitize filename
+			$safeTitle = strtok($updateData['title'], " \n\t"); 
+			$rawFilename = ($updateData['official_id'] ? $updateData['official_id'] . '_' : '') . $safeTitle;
+			$sanitizedFilename = preg_replace('/[^a-zA-Z0-9_\-\.]/', '', $rawFilename);
+			$desiredFilename = $sanitizedFilename . '_' . time() . '.' . $file->getExtension();
+
+			// 2. Delete old file
+			$oldCategory = $catModel->find($doc['category_id']);
+			$oldWg = $wgModel->find($oldCategory['work_group_id']);
+			$oldRemoteFilePath = "{$oldWg['slug']}/{$oldCategory['slug']}/{$doc['filename']}";
+			$this->_deleteFileFromRemoteServer($oldRemoteFilePath);
+
+			// 3. Upload new file
+			$uploadResult = $this->_uploadFileToRemoteServer($file, $remotePath, $desiredFilename);
+			if ($uploadResult['status'] === 'success') {
+				$updateData['filename'] = $uploadResult['filename'];
+				$updateData['original_name'] = $file->getClientName();
+				$updateData['mime'] = $file->getClientMimeType();
+				$updateData['size'] = $file->getSize();
+			} else {
+				return redirect()->back()->with('error', $uploadResult['message']);
+			}
+		}
+
+		$docModel->update($id, $updateData);
+		
+		// Get work_group_id to stay on the same tab
+		$finalCategory = $catModel->find($categoryId);
+		$wgId = $finalCategory['work_group_id'] ?? '';
+
+		return redirect()->to('/admin/documents?wg=' . $wgId)->with('success', 'ปรับปรุงข้อมูลเรียบร้อย');
+	}
+
 	// เพิ่ม: ลบไฟล์ (metadata + ไฟล์จริง) โดย id
 	public function delete($id = null)
 	{
@@ -452,10 +583,14 @@ class AdminDocument extends BaseController
 				log_message('warning', 'Could not determine remote path for document ID: ' . $id . '. Category not found.');
 			}
 
+			// Get workgroup ID before deleting for redirect
+			$category = $catModel->find($doc['category_id']);
+			$wgId = $category['work_group_id'] ?? '';
+
 			// ลบเรคคอร์ดจากฐานข้อมูลเสมอ ไม่ว่าการลบไฟล์ข้างบนจะสำเร็จหรือไม่
 			$docModel->delete($id);
 
-			return redirect()->to('/admin/documents')->with('success', 'ลบไฟล์เรียบร้อยแล้ว');
+			return redirect()->to('/admin/documents?wg=' . $wgId)->with('success', 'ลบไฟล์เรียบร้อยแล้ว');
 			
 		} catch (\Exception $e) {
 			log_message('error', 'Delete failed for id ' . $id . ': ' . $e->getMessage());

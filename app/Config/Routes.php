@@ -23,6 +23,8 @@ $routes->group('admin', ['filter' => 'auth_filter'], function($routes) {
     // Document Management
     $routes->get('documents', 'Admin\AdminDocument::files');
     $routes->get('document/download/(:num)', 'Admin\AdminDocument::download/$1');
+    $routes->get('document/edit/(:num)', 'Admin\AdminDocument::edit/$1');
+    $routes->post('document/update/(:num)', 'Admin\AdminDocument::update/$1');
     $routes->post('document/delete/(:num)', 'Admin\AdminDocument::delete/$1');
     $routes->match(['get','post'], 'upload', 'Admin\AdminDocument::upload');
     $routes->get('document/categories-by-workgroup/(:num)', 'Admin\AdminDocument::categoriesByWorkgroup/$1');

@@ -3,62 +3,102 @@
 <?= $this->section('page_title') ?>หน้าแรก<?= $this->endSection() ?>
 
 <?php
-// Helper function to get file icon class based on extension
-function getFileIconClass($filename) {
+function getFileIconInfo($filename) {
     $ext = pathinfo($filename, PATHINFO_EXTENSION);
     switch (strtolower($ext)) {
-        case 'pdf': return 'bx bxs-file-pdf text-danger';
+        case 'pdf': return ['icon' => 'bx bxs-file-pdf', 'box' => 'skj-icon-pdf-box'];
         case 'doc':
-        case 'docx': return 'bx bxs-file-doc text-primary';
+        case 'docx': return ['icon' => 'bx bxs-file-doc', 'box' => 'skj-icon-doc-box'];
         case 'xls':
-        case 'xlsx': return 'bx bxs-file-excel text-success';
+        case 'xlsx': return ['icon' => 'bx bxs-file-excel', 'box' => 'skj-icon-xls-box'];
         case 'jpg':
         case 'jpeg':
         case 'png':
-        case 'gif': return 'bx bxs-file-image text-info';
+        case 'gif': return ['icon' => 'bx bxs-file-image', 'box' => 'skj-icon-img-box'];
         case 'zip':
-        case 'rar': return 'bx bxs-file-archive text-warning';
-        case 'ppt':
-        case 'pptx': return 'bx bxs-file-ppt text-warning';
-        default: return 'bx bxs-file text-secondary';
+        case 'rar': return ['icon' => 'bx bxs-file-archive', 'box' => 'skj-icon-zip-box'];
+        default: return ['icon' => 'bx bxs-file', 'box' => 'skj-icon-gen-box'];
     }
 }
+
+$totalDocCount = 0;
+if (!empty($categorizedDocuments)) {
+    foreach ($categorizedDocuments as $catGroup) {
+        if (!empty($catGroup['documents'])) {
+            $totalDocCount += count($catGroup['documents']);
+        }
+    }
+}
+$workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
 ?>
 
 <?= $this->section('head_styles') ?>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
-<style>
-    .document-filename {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: inline-block; /* Ensure it takes full width for ellipsis */
-        max-width: calc(100% - 40px); /* Adjusted for larger icon */
-        vertical-align: middle;
-    }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<h4 class="fw-bold py-3 mb-4">
-    <span class="text-muted fw-light">เอกสาร /</span> หน้าแรก
-</h4>
 
+<!-- Hero Banner (SKJ Emerald Green with Animated SVG Background) -->
+<div class="skj-hero-banner mb-4">
+    <!-- Animated SVG Layer -->
+    <div class="skj-hero-svg-bg">
+        <svg viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="heroGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18" />
+                    <stop offset="100%" stop-color="#34d399" stop-opacity="0.05" />
+                </linearGradient>
+            </defs>
+            <path class="skj-wave-1" fill="url(#heroGrad1)" d="M0,192L48,197.3C96,203,192,213,288,197.3C384,181,480,139,576,149.3C672,160,768,224,864,224C960,224,1056,160,1152,144C1248,128,1344,160,1392,176L1440,192L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
+            <circle class="skj-pulse-circle-1" cx="180" cy="70" r="130" fill="rgba(255,255,255,0.08)" />
+            <circle class="skj-pulse-circle-2" cx="1250" cy="220" r="180" fill="rgba(255,255,255,0.05)" />
+        </svg>
+    </div>
 
+    <!-- Banner Content -->
+    <div class="row align-items-center position-relative" style="z-index: 2;">
+        <div class="col-lg-8 mb-3 mb-lg-0">
+            <span class="badge bg-white text-success rounded-pill px-3 py-1 fw-semibold mb-2" style="font-size: 0.8rem; color: #059669 !important;">
+                <i class='bx bxs-check-shield me-1'></i> ศูนย์กลางเอกสารดิจิทัล SKJ
+            </span>
+            <h3 class="skj-hero-title mb-2">ระบบค้นหาและดาวน์โหลดเอกสาร</h3>
+            <p class="skj-hero-subtitle mb-0">
+                ดาวน์โหลดแบบฟอร์ม คำสั่ง และเอกสารราชการ โรงเรียนสวนกุหลาบวิทยาลัย (จิรประวัติ) นครสวรรค์
+            </p>
+        </div>
+        <div class="col-lg-4">
+            <div class="d-flex gap-2 justify-content-lg-end">
+                <div class="skj-hero-stat">
+                    <i class='bx bxs-file fs-2 text-white'></i>
+                    <div>
+                        <div class="skj-hero-stat-val"><?= number_format($totalDocCount) ?></div>
+                        <div class="skj-hero-stat-lbl">เอกสารทั้งหมด</div>
+                    </div>
+                </div>
+                <div class="skj-hero-stat">
+                    <i class='bx bxs-grid-alt fs-2 text-white'></i>
+                    <div>
+                        <div class="skj-hero-stat-val"><?= number_format($workgroupCount) ?></div>
+                        <div class="skj-hero-stat-lbl">กลุ่มงาน / ฝ่าย</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="row">
     <!-- Filters / Categories Sidebar -->
     <div class="col-lg-3 col-md-4 mb-4">
         <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class='bx bxs-category-alt me-2'></i>หมวดหมู่เอกสาร</h5>
-                <a href="<?= base_url('/') ?>" class="badge bg-label-primary">ทั้งหมด</a>
+            <div class="card-header d-flex justify-content-between align-items-center py-3">
+                <h5 class="mb-0 fs-6 fw-bold"><i class='bx bxs-category me-2 text-primary'></i>หมวดหมู่เอกสาร</h5>
+                <a href="<?= base_url('/') ?>" class="badge bg-label-primary rounded-pill">ทั้งหมด</a>
             </div>
-            <div class="accordion" id="categoryAccordion">
+            <div class="accordion accordion-flush" id="categoryAccordion">
                 <?php if (!empty($sidebarData)): ?>
                     <?php foreach ($sidebarData as $index => $group): ?>
                         <?php
-                        // Check if the active category is in the current workgroup to expand the accordion
                         $isExpanded = false;
                         if (isset($activeCategory) && !empty($group['categories'])) {
                             foreach ($group['categories'] as $cat) {
@@ -71,10 +111,10 @@ function getFileIconClass($filename) {
                         ?>
                         <div class="accordion-item">
                             <h2 class="accordion-header" id="heading-<?= $group['workgroup']['id'] ?>">
-                                <button class="accordion-button <?= $isExpanded ? '' : 'collapsed' ?>" type="button" data-bs-toggle="collapse"
+                                <button class="accordion-button <?= $isExpanded ? '' : 'collapsed' ?> py-3" type="button" data-bs-toggle="collapse"
                                     data-bs-target="#collapse-<?= $group['workgroup']['id'] ?>" aria-expanded="<?= $isExpanded ? 'true' : 'false' ?>"
                                     aria-controls="collapse-<?= $group['workgroup']['id'] ?>">
-                                    <?= esc($group['workgroup']['name']) ?>
+                                    <i class='bx bx-folder me-2 text-primary'></i> <?= esc($group['workgroup']['name']) ?>
                                 </button>
                             </h2>
                             <div id="collapse-<?= $group['workgroup']['id'] ?>"
@@ -84,63 +124,74 @@ function getFileIconClass($filename) {
                                     <?php if (!empty($group['categories'])): ?>
                                         <?php foreach ($group['categories'] as $cat): ?>
                                             <a href="<?= base_url('category/' . $cat['slug']) ?>"
-                                               class="list-group-item list-group-item-action <?= (isset($activeCategory) && $activeCategory['id'] == $cat['id']) ? 'active' : '' ?>">
-                                                <?= esc($cat['name']) ?>
+                                               class="list-group-item list-group-item-action py-2 ps-4 <?= (isset($activeCategory) && $activeCategory['id'] == $cat['id']) ? 'active' : '' ?>">
+                                                <i class='bx bx-chevron-right me-1'></i><?= esc($cat['name']) ?>
                                             </a>
                                         <?php endforeach; ?>
                                     <?php else: ?>
-                                        <span class="list-group-item">ไม่มีประเภทเอกสาร</span>
+                                        <span class="list-group-item text-muted small ps-4 py-2">ไม่มีประเภทเอกสาร</span>
                                     <?php endif; ?>
                                 </div>
                             </div>
                         </div>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <div class="list-group list-group-flush">
-                        <a href="#" class="list-group-item list-group-item-action disabled">ไม่มีหมวดหมู่</a>
-                    </div>
+                    <div class="p-3 text-center text-muted small">ไม่มีหมวดหมู่</div>
                 <?php endif; ?>
             </div>
         </div>
     </div>
     <!-- /Filters / Categories Sidebar -->
 
-    <!-- Document List -->
+    <!-- Document List & Grid -->
     <div class="col-lg-9 col-md-8">
         <div class="card mb-4">
             <?php
             $pageTitle = 'เอกสารทั้งหมด';
-            $pageIcon = 'bxs-collection'; // Default icon
+            $pageIcon = 'bxs-collection';
             if (isset($activeCategory) && $activeCategory) {
                 $workgroupName = '';
-                // Find the workgroup name for the active category
                 foreach ($sidebarData as $group) {
                     if (!empty($group['categories'])) {
                         foreach ($group['categories'] as $cat) {
                             if ($cat['id'] === $activeCategory['id']) {
                                 $workgroupName = $group['workgroup']['name'];
-                                break 2; // Break both loops
+                                break 2;
                             }
                         }
                     }
                 }
                 $pageTitle = esc($workgroupName) . ' / ' . esc($activeCategory['name']);
-                $pageIcon = 'bxs-folder-open'; // Icon for category view
+                $pageIcon = 'bxs-folder-open';
             }
             ?>
-            <div class="card-header">
-                <h5 class="mb-0"><i class='bx <?= $pageIcon ?> me-2'></i><?= $pageTitle ?></h5>
+            <div class="card-header d-flex justify-content-between align-items-center py-3">
+                <h5 class="mb-0 fs-6 fw-bold">
+                    <i class='bx <?= $pageIcon ?> me-2 text-primary'></i><?= $pageTitle ?>
+                </h5>
+
+                <!-- Layout View Switcher Buttons -->
+                <div class="skj-view-toggle">
+                    <button class="btn active" id="btnTableView" onclick="switchView('table')">
+                        <i class='bx bx-list-ul me-1'></i> ตาราง
+                    </button>
+                    <button class="btn" id="btnGridView" onclick="switchView('grid')">
+                        <i class='bx bxs-grid-alt me-1'></i> การ์ด
+                    </button>
+                </div>
             </div>
-            <div class="card-body">
+
+            <!-- View 1: Table View (Default Sneat Clean Table) -->
+            <div id="tableContainer" class="card-body">
                 <div class="table-responsive">
-                    <table id="documentsTable" class="table table-hover">
+                    <table id="documentsTable" class="table table-hover align-middle w-100">
                         <thead>
                             <tr>
-                                <th style="width: 5%;"></th>
-                                <th>หัวข้อ</th>
+                                <th style="width: 50px;">ชนิด</th>
+                                <th>ชื่อเอกสาร / หัวข้อ</th>
                                 <th>หมวดหมู่</th>
                                 <th>รหัสเอกสาร</th>
-                                <th style="width: 10%;"></th>
+                                <th style="width: 130px;" class="text-end">ดาวน์โหลด</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -148,14 +199,26 @@ function getFileIconClass($filename) {
                                 <?php foreach ($categorizedDocuments as $catGroup): ?>
                                     <?php if (!empty($catGroup['documents'])): ?>
                                         <?php foreach ($catGroup['documents'] as $doc): ?>
+                                            <?php $iconInfo = getFileIconInfo($doc['original_name']); ?>
                                             <tr>
-                                                <td><i class="<?= getFileIconClass($doc['original_name']) ?> bx-md h3 mb-0"></i></td>
-                                                <td><?= esc($doc['title']) ?></td>
-                                                <td><span class="badge bg-label-primary"><?= esc($catGroup['category']['name']) ?></span></td>
-                                                <td><?= esc($doc['official_id'] ?? '-') ?></td>
+                                                <td class="text-center">
+                                                    <div class="skj-icon-box <?= $iconInfo['box'] ?> mx-auto" style="width: 38px; height: 38px; font-size: 1.25rem;">
+                                                        <i class="<?= $iconInfo['icon'] ?>"></i>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="fw-semibold text-dark mb-0"><?= esc($doc['title']) ?></div>
+                                                    <small class="text-muted d-block font-monospace" style="font-size: 0.75rem;"><?= esc($doc['original_name']) ?></small>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-label-primary rounded-pill"><?= esc($catGroup['category']['name']) ?></span>
+                                                </td>
+                                                <td>
+                                                    <span class="font-monospace text-muted small"><?= esc($doc['official_id'] ?? '-') ?></span>
+                                                </td>
                                                 <td class="text-end">
-                                                    <a href="<?= base_url('download/' . $doc['id']) ?>" class="btn btn-sm btn-primary" target="_blank" rel="noopener noreferrer">
-                                                        <i class="bx bxs-download"></i> ดาวน์โหลด
+                                                    <a href="<?= base_url('download/' . $doc['id']) ?>" class="btn btn-sm btn-primary rounded-pill px-3" target="_blank" rel="noopener noreferrer">
+                                                        <i class="bx bxs-download me-1"></i> โหลด
                                                     </a>
                                                 </td>
                                             </tr>
@@ -166,14 +229,72 @@ function getFileIconClass($filename) {
                         </tbody>
                     </table>
                 </div>
-
-                <?php if (isset($pager)): ?>
-                    <div class="mt-4"><?= $pager->links() ?></div>
-                <?php endif; ?>
             </div>
+
+            <!-- View 2: Grid View Cards -->
+            <div id="gridContainer" class="card-body" style="display: none;">
+                <div class="row g-3">
+                    <?php if (!empty($categorizedDocuments)): ?>
+                        <?php 
+                        $hasDocs = false;
+                        foreach ($categorizedDocuments as $catGroup): 
+                            if (!empty($catGroup['documents'])):
+                                foreach ($catGroup['documents'] as $doc):
+                                    $hasDocs = true;
+                                    $iconInfo = getFileIconInfo($doc['original_name']);
+                                    $ext = strtoupper(pathinfo($doc['original_name'], PATHINFO_EXTENSION));
+                        ?>
+                            <div class="col-md-6 col-lg-4">
+                                <div class="skj-doc-card">
+                                    <div>
+                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                            <div class="skj-icon-box <?= $iconInfo['box'] ?>">
+                                                <i class="<?= $iconInfo['icon'] ?>"></i>
+                                            </div>
+                                            <span class="badge bg-label-secondary font-monospace" style="font-size: 0.75rem;">
+                                                <?= esc($doc['official_id'] ?? 'FILE') ?>
+                                            </span>
+                                        </div>
+                                        <h6 class="skj-card-title" title="<?= esc($doc['title']) ?>">
+                                            <?= esc($doc['title']) ?>
+                                        </h6>
+                                        <div class="d-flex align-items-center gap-1 mb-3">
+                                            <span class="badge bg-label-primary rounded-pill" style="font-size: 0.7rem;">
+                                                <?= esc($catGroup['category']['name']) ?>
+                                            </span>
+                                            <span class="badge bg-label-secondary rounded-pill" style="font-size: 0.7rem;">
+                                                <?= $ext ?>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <a href="<?= base_url('download/' . $doc['id']) ?>" class="btn btn-outline-primary btn-sm rounded-pill w-100" target="_blank" rel="noopener noreferrer">
+                                        <i class="bx bxs-download me-1"></i> ดาวน์โหลด
+                                    </a>
+                                </div>
+                            </div>
+                        <?php 
+                                endforeach;
+                            endif;
+                        endforeach; 
+                        if (!$hasDocs):
+                        ?>
+                            <div class="col-12 py-5 text-center text-muted">
+                                <i class='bx bx-folder-open fs-1 mb-2 d-block text-secondary'></i>
+                                <p class="mb-0">ยังไม่มีเอกสารในหมวดหมู่นี้</p>
+                            </div>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <div class="col-12 py-5 text-center text-muted">
+                            <i class='bx bx-folder-open fs-1 mb-2 d-block text-secondary'></i>
+                            <p class="mb-0">ไม่พบข้อมูลเอกสาร</p>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
         </div>
     </div>
-    <!-- /Document List -->
+    <!-- /Document List & Grid -->
 </div>
 <?= $this->endSection() ?>
 
@@ -181,17 +302,48 @@ function getFileIconClass($filename) {
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
 <script>
-    $(document).ready(function() {
-        $('#documentsTable').DataTable({
+    let docTable = null;
+
+    function switchView(mode) {
+        if (mode === 'grid') {
+            $('#gridContainer').fadeIn(150);
+            $('#tableContainer').hide();
+            $('#btnGridView').addClass('active');
+            $('#btnTableView').removeClass('active');
+            localStorage.setItem('skj_doc_view', 'grid');
+        } else {
+            $('#gridContainer').hide();
+            $('#tableContainer').fadeIn(150);
+            $('#btnTableView').addClass('active');
+            $('#btnGridView').removeClass('active');
+            localStorage.setItem('skj_doc_view', 'table');
+            
+            if (!docTable) {
+                initDataTable();
+            } else {
+                docTable.columns.adjust().draw();
+            }
+        }
+    }
+
+    function initDataTable() {
+        docTable = $('#documentsTable').DataTable({
             language: {
                 url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/th.json'
             },
             responsive: true,
             columnDefs: [
-                { orderable: false, targets: [0, 4] } // Disable sorting on icon and action columns
+                { orderable: false, targets: [0, 4] }
             ]
         });
+    }
+
+    $(document).ready(function() {
+        initDataTable();
+        const savedView = localStorage.getItem('skj_doc_view');
+        if (savedView === 'grid') {
+            switchView('grid');
+        }
     });
 </script>
 <?= $this->endSection() ?>
-

@@ -1,48 +1,35 @@
 <!doctype html>
-
-<html lang="en" class="light-style layout-navbar-full layout-horizontal layout-without-menu" dir="ltr"
+<html lang="th" class="light-style layout-navbar-full layout-horizontal layout-without-menu" dir="ltr"
   data-theme="theme-default" data-assets-path="<?= base_url('sneat-assets/') ?>"
   data-template="horizontal-menu-template-free">
 
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 
-  <title><?= $this->renderSection('page_title') ? ($this->renderSection('page_title') . ' | ') : '' ?>Admin Panel -
-    Document Center</title>
+  <title><?= $this->renderSection('page_title') ? ($this->renderSection('page_title') . ' | ') : '' ?>Admin - SKJ Document Center</title>
 
-  <meta name="description" content="" />
+  <meta name="description" content="ระบบจัดการเอกสาร SKJ Document Center โรงเรียนสวนกุหลาบวิทยาลัย (จิรประวัติ) นครสวรรค์" />
 
   <!-- Favicon -->
   <link rel="icon" type="image/x-icon" href="https://skj.ac.th/uploads/logoSchool/LogoSKJ_4.png" />
 
-  <!-- Fonts -->
+  <!-- Google Fonts: K2D -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-    href="https://fonts.googleapis.com/css2?family=K2D:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800&display=swap"
-    rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'K2D', sans-serif !important;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=K2D:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800&display=swap" rel="stylesheet" />
 
-  <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+  <!-- Boxicons & Font Icons -->
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" />
 
-  <!-- Core CSS -->
-  <link rel="stylesheet" href="<?= base_url('sneat-assets/vendor/css/core.css') ?>"
-    class="template-customizer-core-css" />
-  <link rel="stylesheet" href="<?= base_url('sneat-assets/vendor/css/theme-default.css') ?>"
-    class="template-customizer-theme-css" />
+  <!-- Core & Custom Modern CSS -->
+  <link rel="stylesheet" href="<?= base_url('sneat-assets/vendor/css/core.css') ?>" class="template-customizer-core-css" />
+  <link rel="stylesheet" href="<?= base_url('sneat-assets/vendor/css/theme-default.css') ?>" class="template-customizer-theme-css" />
   <link rel="stylesheet" href="<?= base_url('sneat-assets/css/demo.css') ?>" />
+  <link rel="stylesheet" href="<?= base_url('css/admin-modern.css') ?>" />
 
   <!-- Vendors CSS -->
   <link rel="stylesheet" href="<?= base_url('sneat-assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css') ?>" />
-
-  <!-- Page CSS -->
-  <link rel="stylesheet" href="<?= base_url('sneat-assets/vendor/css/pages/page-auth.css') ?>" />
 
   <!-- Helpers -->
   <script src="<?= base_url('sneat-assets/vendor/js/helpers.js') ?>"></script>
@@ -52,173 +39,259 @@
 </head>
 
 <body>
+  <!-- Ambient Subtle Background -->
+  <div class="admin-bg-ambient"></div>
+
   <!-- Layout wrapper -->
   <div class="layout-wrapper layout-navbar-full layout-horizontal layout-without-menu">
     <div class="layout-container">
-      <!-- Navbar -->
-      <nav class="layout-navbar navbar navbar-expand-xl align-items-center bg-navbar-theme" id="layout-navbar">
-        <div class="container-fluid">
-          <div class="navbar-brand app-brand demo d-none d-xl-flex py-0 me-4">
-            <a href="<?= base_url('admin/documents') ?>" class="app-brand-link gap-2">
-              <span class="app-brand-logo demo">
-                  <img src="https://skj.ac.th/uploads/logoSchool/LogoSKJ_4.png" alt="SKJ Logo" width="40">
-              </span>
-              <span class="app-brand-text demo menu-text fw-bold">ระบบจัดการเอกสาร SKJ Document Center</span>
-            </a>
-          </div>
-
-          <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
-
-            <ul class="navbar-nav flex-row align-items-center ms-auto">
-              <!-- User -->
-              <li class="nav-item navbar-dropdown dropdown-user dropdown">
-                <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
-                  <div class="avatar avatar-online">
-                    <img src="<?= !empty(session()->get('pers_img')) ? 'https://personnel.skj.ac.th/uploads/admin/Personnal/' . session()->get('pers_img') : base_url('sneat-assets/img/avatars/1.png') ?>" alt class="w-px-40 h-auto rounded-circle" />
+      
+      <!-- Sticky Top Header (Glued to the very top) -->
+      <header class="admin-top-header">
+        <!-- Elevated Modern Navbar -->
+        <nav class="admin-navbar navbar navbar-expand-xl align-items-center" id="layout-navbar">
+          <div class="container-fluid px-3 px-md-4">
+            
+            <!-- Brand Logo & Title -->
+            <div class="navbar-brand app-brand py-0 me-3 d-flex align-items-center">
+              <a href="<?= base_url('admin/documents') ?>" class="app-brand-link d-flex align-items-center gap-2 text-decoration-none">
+                <img src="https://skj.ac.th/uploads/logoSchool/LogoSKJ_4.png" alt="SKJ Logo" width="38" height="38" class="admin-brand-logo" />
+                <div class="d-flex flex-column">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="admin-brand-text">SKJ Document Center</span>
+                    <span class="admin-brand-badge d-none d-sm-inline-block">Admin Portal</span>
                   </div>
-                </a>
-                <ul class="dropdown-menu dropdown-menu-end">
-                  <li>
-                    <a class="dropdown-item" href="#">
-                      <div class="d-flex">
-                        <div class="flex-shrink-0 me-3">
-                          <div class="avatar avatar-online">
-                            <img src="<?= !empty(session()->get('pers_img')) ? 'https://skj.ac.th/uploads/personnel/' . session()->get('pers_img') : base_url('sneat-assets/img/avatars/1.png') ?>" alt
-                              class="w-px-40 h-auto rounded-circle" />
-                          </div>
-                        </div>
-                        <div class="flex-grow-1">
-                          <span class="fw-medium d-block"><?= session()->get('pers_firstname') ?>
-                            <?= session()->get('pers_lastname') ?></span>
-                          <small class="text-muted">Admin</small>
-                        </div>
-                      </div>
-                    </a>
-                  </li>
-                  <li>
-                    <div class="dropdown-divider"></div>
-                  </li>
-                  <li>
-                    <a class="dropdown-item" href="<?= base_url('auth/logout') ?>">
-                      <i class="bx bx-power-off me-2"></i>
-                      <span class="align-middle">Log Out</span>
-                    </a>
-                  </li>
-                </ul>
-              </li>
-              <!--/ User -->
-            </ul>
-          </div>
-        </div>
-      </nav>
-      <!-- / Navbar -->
+                  <small class="text-muted d-none d-md-block" style="font-size: 0.75rem;">ระบบจัดการศูนย์กลางเอกสารและแบบฟอร์ม</small>
+                </div>
+              </a>
+            </div>
 
-      <!-- Layout page -->
-      <div class="layout-page">
-        <!-- Content wrapper -->
-        <div class="content-wrapper">
-          <!-- Menu -->
-          <aside id="layout-menu" class="layout-menu-horizontal menu-horizontal menu bg-menu-theme flex-grow-0">
-            <div class="container-fluid d-flex h-100">
-              <ul class="menu-inner">
-                <li
-                  class="menu-item <?= current_url(true)->getSegment(2) == 'documents' && current_url(true)->getSegment(3) == '' ? 'active' : '' ?>">
-                  <a href="<?= base_url('admin/documents') ?>" class="menu-link">
-                    <i class="menu-icon tf-icons bx bx-collection"></i>
-                    <div data-i18n="Documents">จัดการเอกสาร</div>
+            <!-- Center: Navigation Menu Pills right at the VERY TOP (Desktop >= 992px) -->
+            <div class="d-none d-lg-flex align-items-center mx-auto">
+              <ul class="admin-nav-pills">
+                <?php 
+                  $segment2 = current_url(true)->getSegment(2);
+                  $segment3 = current_url(true)->getSegment(3);
+                ?>
+                <li>
+                  <a href="<?= base_url('admin/documents') ?>" class="admin-nav-link <?= ($segment2 === 'documents' || ($segment2 === 'document' && $segment3 !== 'edit')) ? 'active' : '' ?>">
+                    <i class="bx bx-collection"></i>
+                    <span>จัดการเอกสาร</span>
                   </a>
                 </li>
-                <li
-                  class="menu-item <?= current_url(true)->getSegment(2) == 'upload' ? 'active' : '' ?>">
-                  <a href="<?= base_url('admin/upload') ?>" class="menu-link">
-                    <i class="menu-icon tf-icons bx bx-file-blank"></i>
-                    <div data-i18n="Upload">อัปโหลดเอกสาร</div>
+                <li>
+                  <a href="<?= base_url('admin/upload') ?>" class="admin-nav-link <?= ($segment2 === 'upload') ? 'active' : '' ?>">
+                    <i class="bx bx-cloud-upload"></i>
+                    <span>อัปโหลดเอกสาร</span>
                   </a>
                 </li>
-                <li
-                  class="menu-item <?= current_url(true)->getSegment(2) == 'categories' ? 'active' : '' ?>">
-                  <a href="<?= base_url('admin/categories') ?>" class="menu-link">
-                    <i class="menu-icon tf-icons bx bx-category-alt"></i>
-                    <div data-i18n="Categories">จัดการประเภทเอกสาร</div>
+                <li>
+                  <a href="<?= base_url('admin/categories') ?>" class="admin-nav-link <?= ($segment2 === 'categories') ? 'active' : '' ?>">
+                    <i class="bx bx-category"></i>
+                    <span>จัดการประเภทเอกสาร</span>
                   </a>
                 </li>
                 <?php if (session()->get('status') === 'Super Admin'): ?>
-                <li
-                  class="menu-item <?= current_url(true)->getSegment(2) == 'users' ? 'active' : '' ?>">
-                  <a href="<?= base_url('admin/users') ?>" class="menu-link">
-                    <i class="menu-icon tf-icons bx bx-user-pin"></i>
-                    <div data-i18n="Users">สิทธิ์การใช้งาน</div>
+                <li>
+                  <a href="<?= base_url('admin/users') ?>" class="admin-nav-link <?= ($segment2 === 'users') ? 'active' : '' ?>">
+                    <i class="bx bx-user-check"></i>
+                    <span>กำหนดสิทธิ์ผู้ใช้งาน</span>
                   </a>
                 </li>
                 <?php endif; ?>
               </ul>
             </div>
-          </aside>
-          <!-- / Menu -->
 
-          <!-- Content -->
-          <div class="container-fluid flex-grow-1 container-p-y">
-            <?= $this->renderSection('content') ?>
-          </div>
-          <!-- / Content -->
+            <!-- Right Side Actions & User Profile -->
+            <div class="navbar-nav-right d-flex align-items-center ms-auto ms-lg-0 gap-2 gap-sm-3">
+              
+              <!-- Quick Link to Public Website -->
+              <a href="<?= base_url('/') ?>" class="btn btn-sm btn-outline-secondary rounded-pill d-none d-xl-inline-flex align-items-center gap-1" target="_blank" rel="noopener noreferrer">
+                <i class="bx bx-globe"></i>
+                <span>หน้าเว็บไซต์หลัก</span>
+              </a>
 
-          <!-- Footer -->
-          <footer class="content-footer footer bg-footer-theme">
-            <div class="container-fluid d-flex flex-wrap justify-content-between py-2 flex-md-row flex-column">
-              <div class="mb-2 mb-md-0">
-                ©
-                <script>
-                  document.write(new Date().getFullYear());
-                </script>
-                ระบบศูนย์กลางเอกสารโรงเรียนสวนกุหลาบวิทยาลัย (จิรประวัติ) นครสวรรค์
+              <!-- User Status Chip -->
+              <?php 
+                $userStatus = session()->get('status') ?? 'Member';
+                $statusBadgeClass = 'badge-role-admin';
+                if ($userStatus === 'Super Admin') $statusBadgeClass = 'badge-role-super';
+                elseif ($userStatus === 'Executive') $statusBadgeClass = 'badge-role-exec';
+              ?>
+              <span class="badge <?= $statusBadgeClass ?> d-none d-md-inline-block">
+                <i class="bx bxs-shield-alt-2 me-1"></i><?= esc($userStatus) ?>
+              </span>
+
+              <!-- User Profile Dropdown -->
+              <div class="dropdown position-relative" style="z-index: 1060;">
+                <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+                  <div class="d-flex align-items-center gap-2">
+                    <img src="<?= !empty(session()->get('pers_img')) ? (str_starts_with(session()->get('pers_img'), 'http') ? session()->get('pers_img') : 'https://personnel.skj.ac.th/uploads/admin/Personnal/' . session()->get('pers_img')) : base_url('sneat-assets/img/avatars/1.png') ?>" 
+                         alt="Avatar" 
+                         class="admin-user-avatar" />
+                    <div class="d-none d-xl-flex flex-column text-start">
+                      <span class="fw-semibold text-dark" style="font-size: 0.88rem; line-height: 1.2;">
+                        <?= esc(session()->get('pers_firstname')) ?> <?= esc(session()->get('pers_lastname')) ?>
+                      </span>
+                      <small class="text-muted" style="font-size: 0.75rem;"><?= esc(session()->get('pers_username') ?? session()->get('email')) ?></small>
+                    </div>
+                    <i class="bx bx-chevron-down text-muted d-none d-xl-inline-block"></i>
+                  </div>
+                </a>
+                
+                <ul class="dropdown-menu dropdown-menu-end admin-dropdown-menu">
+                  <li class="px-3 py-2 border-bottom mb-2 bg-white">
+                    <div class="fw-bold text-dark" style="font-size: 0.95rem;"><?= esc(session()->get('pers_firstname')) ?> <?= esc(session()->get('pers_lastname')) ?></div>
+                    <div class="small text-muted text-truncate" style="max-width: 210px;"><?= esc(session()->get('email') ?? session()->get('pers_username')) ?></div>
+                    <div class="mt-2">
+                      <span class="badge <?= $statusBadgeClass ?>"><?= esc($userStatus) ?></span>
+                    </div>
+                  </li>
+                  <li>
+                    <a class="dropdown-item admin-dropdown-item d-flex align-items-center gap-2" href="<?= base_url('/') ?>" target="_blank">
+                      <i class="bx bx-globe text-primary"></i>
+                      <span>เปิดหน้าเว็บไซต์หลัก</span>
+                    </a>
+                  </li>
+                  <li><hr class="dropdown-divider my-1"></li>
+                  <li>
+                    <a class="dropdown-item admin-dropdown-item d-flex align-items-center gap-2 text-danger" href="<?= base_url('auth/logout') ?>">
+                      <i class="bx bx-power-off"></i>
+                      <span>ออกจากระบบ (Logout)</span>
+                    </a>
+                  </li>
+                </ul>
               </div>
-              <div class="mb-2 mb-md-0">
-                พัฒนาโดย Dekpaino
+
+            </div>
+          </div>
+        </nav>
+        <!-- / Navbar -->
+
+        <!-- Mobile Sub-Navbar Navigation Pills (< 992px) -->
+        <div class="admin-menu-bar d-lg-none">
+          <div class="container-fluid px-3">
+            <ul class="admin-nav-pills">
+              <?php 
+                $segment2 = current_url(true)->getSegment(2);
+                $segment3 = current_url(true)->getSegment(3);
+              ?>
+              <li>
+                <a href="<?= base_url('admin/documents') ?>" class="admin-nav-link <?= ($segment2 === 'documents' || ($segment2 === 'document' && $segment3 !== 'edit')) ? 'active' : '' ?>">
+                  <i class="bx bx-collection"></i>
+                  <span>จัดการเอกสาร</span>
+                </a>
+              </li>
+              <li>
+                <a href="<?= base_url('admin/upload') ?>" class="admin-nav-link <?= ($segment2 === 'upload') ? 'active' : '' ?>">
+                  <i class="bx bx-cloud-upload"></i>
+                  <span>อัปโหลดเอกสาร</span>
+                </a>
+              </li>
+              <li>
+                <a href="<?= base_url('admin/categories') ?>" class="admin-nav-link <?= ($segment2 === 'categories') ? 'active' : '' ?>">
+                  <i class="bx bx-category"></i>
+                  <span>จัดการประเภทเอกสาร</span>
+                </a>
+              </li>
+              <?php if (session()->get('status') === 'Super Admin'): ?>
+              <li>
+                <a href="<?= base_url('admin/users') ?>" class="admin-nav-link <?= ($segment2 === 'users') ? 'active' : '' ?>">
+                  <i class="bx bx-user-check"></i>
+                  <span>กำหนดสิทธิ์ผู้ใช้งาน</span>
+                </a>
+              </li>
+              <?php endif; ?>
+            </ul>
+          </div>
+        </div>
+      </header>
+      <!-- / Sticky Top Header -->
+
+      <!-- Main Layout Page & Content -->
+      <div class="layout-page">
+        <div class="content-wrapper">
+          
+          <main class="container-fluid flex-grow-1 px-3 px-md-4 py-4">
+            <?= $this->renderSection('content') ?>
+          </main>
+
+          <!-- Modern Footer -->
+          <footer class="py-3 px-4 border-top bg-white text-muted small mt-auto">
+            <div class="container-fluid d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+              <div>
+                © <?= date('Y') ?> <strong>SKJ Document Center</strong> - โรงเรียนสวนกุหลาบวิทยาลัย (จิรประวัติ) นครสวรรค์
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <span>พัฒนาโดย <strong>Dekpaino</strong></span>
+                <span class="text-muted">•</span>
+                <a href="<?= base_url('/') ?>" class="text-decoration-none text-muted" target="_blank">
+                  <i class="bx bx-home-alt me-1"></i>หน้าแรก
+                </a>
               </div>
             </div>
           </footer>
-          <!-- / Footer -->
 
-          <div class="content-backdrop fade"></div>
         </div>
-        <!--/ Content wrapper -->
       </div>
     </div>
   </div>
 
-  <!-- Overlay -->
-  <div class="layout-overlay layout-menu-toggle"></div>
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="admin-bottom-nav d-md-none">
+    <a href="<?= base_url('admin/documents') ?>" class="admin-bottom-nav-item <?= ($segment2 === 'documents' || ($segment2 === 'document' && $segment3 !== 'edit')) ? 'active' : '' ?>">
+      <i class="bx bx-collection"></i>
+      <span>เอกสาร</span>
+    </a>
+    <a href="<?= base_url('admin/upload') ?>" class="admin-bottom-nav-item <?= ($segment2 === 'upload') ? 'active' : '' ?>">
+      <i class="bx bx-cloud-upload"></i>
+      <span>อัปโหลด</span>
+    </a>
+    <a href="<?= base_url('admin/categories') ?>" class="admin-bottom-nav-item <?= ($segment2 === 'categories') ? 'active' : '' ?>">
+      <i class="bx bx-category"></i>
+      <span>หมวดหมู่</span>
+    </a>
+    <?php if (session()->get('status') === 'Super Admin'): ?>
+    <a href="<?= base_url('admin/users') ?>" class="admin-bottom-nav-item <?= ($segment2 === 'users') ? 'active' : '' ?>">
+      <i class="bx bx-user-check"></i>
+      <span>สิทธิ์</span>
+    </a>
+    <?php else: ?>
+    <a href="<?= base_url('/') ?>" class="admin-bottom-nav-item" target="_blank">
+      <i class="bx bx-globe"></i>
+      <span>หน้าหลัก</span>
+    </a>
+    <?php endif; ?>
+  </nav>
 
-  <!-- Drag Target Area To SlideIn Menu On Small Screens -->
-  <div class="drag-target"></div>
-
-  <!--/ Layout wrapper -->
-
-  <!-- Core JS -->
+  <!-- Core Scripts -->
   <script src="<?= base_url('sneat-assets/vendor/libs/jquery/jquery.js') ?>"></script>
   <script src="<?= base_url('sneat-assets/vendor/libs/popper/popper.js') ?>"></script>
   <script src="<?= base_url('sneat-assets/vendor/js/bootstrap.js') ?>"></script>
   <script src="<?= base_url('sneat-assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js') ?>"></script>
-  <script src="<?= base_url('sneat-assets/vendor/js/menu.js') ?>"></script>
 
-  <!-- Main JS -->
-  <script src="<?= base_url('sneat-assets/js/main.js') ?>"></script>
-
-  <?= $this->renderSection('foot_scripts') ?>
-  
   <!-- SweetAlert2 -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <?= $this->renderSection('foot_scripts') ?>
+
   <script>
     $(document).ready(function() {
+      // Bootstrap Tooltips initialization
+      var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+      var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+      });
+
       // Handle Flash Data Success
       <?php if (session()->getFlashdata('success')): ?>
         Swal.fire({
           icon: 'success',
           title: 'สำเร็จ!',
-          text: '<?= session()->getFlashdata('success') ?>',
+          text: '<?= esc(session()->getFlashdata('success'), 'js') ?>',
           confirmButtonText: 'ตกลง',
           customClass: {
-            confirmButton: 'btn btn-primary'
+            confirmButton: 'btn btn-skj-primary'
           },
           buttonsStyling: false
         });
@@ -229,34 +302,44 @@
         Swal.fire({
           icon: 'error',
           title: 'เกิดข้อผิดพลาด!',
-          text: '<?= session()->getFlashdata('error') ?>',
+          text: '<?= esc(session()->getFlashdata('error'), 'js') ?>',
           confirmButtonText: 'ตกลง',
           customClass: {
-            confirmButton: 'btn btn-primary'
+            confirmButton: 'btn btn-skj-primary'
           },
           buttonsStyling: false
         });
       <?php endif; ?>
 
-      // Global Delete Confirmation
-      $('.btn-delete-confirm').on('click', function(e) {
+      // Global SweetAlert2 Delete Confirmation
+      $(document).on('click', '.btn-delete-confirm', function(e) {
         e.preventDefault();
         var form = $(this).closest('form');
-        
+        var itemTitle = $(this).data('title') || 'รายการนี้';
+
         Swal.fire({
-          title: 'ยืนยันการลบ?',
-          text: "คุณต้องการลบข้อมูลนี้ใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้!",
+          title: 'ยืนยันการลบข้อมูล?',
+          html: 'คุณแน่ใจหรือไม่ว่าต้องการลบ <strong>' + itemTitle + '</strong>?<br><small class="text-danger">การกระทำนี้ไม่สามารถย้อนกลับได้!</small>',
           icon: 'warning',
           showCancelButton: true,
-          confirmButtonText: 'ใช่, ลบเลย!',
+          confirmButtonText: '<i class="bx bx-trash me-1"></i> ลบข้อมูล',
           cancelButtonText: 'ยกเลิก',
           customClass: {
-            confirmButton: 'btn btn-danger me-3',
-            cancelButton: 'btn btn-secondary'
+            confirmButton: 'btn btn-danger me-2',
+            cancelButton: 'btn btn-light'
           },
-          buttonsStyling: false
+          buttonsStyling: false,
+          reverseButtons: true
         }).then((result) => {
           if (result.isConfirmed) {
+            Swal.fire({
+              title: 'กำลังลบ...',
+              text: 'กรุณารอสักครู่',
+              allowOutsideClick: false,
+              didOpen: () => {
+                Swal.showLoading();
+              }
+            });
             form.submit();
           }
         });

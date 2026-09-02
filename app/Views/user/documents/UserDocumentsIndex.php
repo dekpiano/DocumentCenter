@@ -88,8 +88,8 @@ $workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
 </div>
 
 <div class="row">
-    <!-- Filters / Categories Sidebar -->
-    <div class="col-lg-3 col-md-4 mb-4">
+    <!-- Filters / Categories Sidebar (Desktop only >= 768px: 100% original PC layout) -->
+    <div class="col-lg-3 col-md-4 mb-4 d-none d-md-block">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center py-3">
                 <h5 class="mb-0 fs-6 fw-bold"><i class='bx bxs-category me-2 text-primary'></i>หมวดหมู่เอกสาร</h5>
@@ -141,7 +141,69 @@ $workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
             </div>
         </div>
     </div>
-    <!-- /Filters / Categories Sidebar -->
+    <!-- /Filters / Categories Sidebar (Desktop) -->
+
+    <!-- Mobile Categories Filter (< 768px only) -->
+    <div class="col-12 d-block d-md-none mb-3">
+        <!-- Quick Horizontal Swipeable Category Pills -->
+        <div class="skj-mobile-cat-scroll d-flex">
+            <a href="<?= base_url('/') ?>" class="skj-mobile-cat-pill <?= empty($activeCategory) ? 'active' : '' ?>">
+                <i class="bx bxs-grid-alt me-1"></i> ทั้งหมด
+            </a>
+            <?php if (!empty($sidebarData)): ?>
+                <?php foreach ($sidebarData as $group): ?>
+                    <?php if (!empty($group['categories'])): ?>
+                        <?php foreach ($group['categories'] as $cat): ?>
+                            <a href="<?= base_url('category/' . $cat['slug']) ?>" 
+                               class="skj-mobile-cat-pill <?= (isset($activeCategory) && $activeCategory['id'] == $cat['id']) ? 'active' : '' ?>">
+                                <?= esc($cat['name']) ?>
+                            </a>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+
+        <!-- Collapsible Accordion for Mobile Deep Browsing -->
+        <button class="btn btn-outline-success w-100 rounded-pill d-flex align-items-center justify-content-between px-3 py-2 shadow-sm" type="button" data-bs-toggle="collapse" data-bs-target="#mobileCategoryCollapse" aria-expanded="false">
+            <span class="d-flex align-items-center gap-2">
+                <i class="bx bx-filter-alt"></i>
+                <span class="fw-medium">เลือกตามกลุ่มงาน / ฝ่าย <?= !empty($activeCategory) ? '('.esc($activeCategory['name']).')' : '' ?></span>
+            </span>
+            <i class="bx bx-chevron-down"></i>
+        </button>
+        <div class="collapse mt-2" id="mobileCategoryCollapse">
+            <div class="card shadow-sm border-0">
+                <div class="accordion accordion-flush" id="mobileCategoryAccordion">
+                    <?php if (!empty($sidebarData)): ?>
+                        <?php foreach ($sidebarData as $index => $group): ?>
+                            <div class="accordion-item">
+                                <h2 class="accordion-header" id="heading-m-<?= $group['workgroup']['id'] ?>">
+                                    <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse"
+                                        data-bs-target="#collapse-m-<?= $group['workgroup']['id'] ?>">
+                                        <i class='bx bx-folder me-2 text-primary'></i> <?= esc($group['workgroup']['name']) ?>
+                                    </button>
+                                </h2>
+                                <div id="collapse-m-<?= $group['workgroup']['id'] ?>" class="accordion-collapse collapse">
+                                    <div class="list-group list-group-flush">
+                                        <?php if (!empty($group['categories'])): ?>
+                                            <?php foreach ($group['categories'] as $cat): ?>
+                                                <a href="<?= base_url('category/' . $cat['slug']) ?>"
+                                                   class="list-group-item list-group-item-action py-2 ps-4 <?= (isset($activeCategory) && $activeCategory['id'] == $cat['id']) ? 'active' : '' ?>">
+                                                    <i class='bx bx-chevron-right me-1'></i><?= esc($cat['name']) ?>
+                                                </a>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- /Mobile Categories Filter -->
 
     <!-- Document List & Grid -->
     <div class="col-lg-9 col-md-8">
@@ -183,7 +245,8 @@ $workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
 
             <!-- View 1: Table View (Default Sneat Clean Table) -->
             <div id="tableContainer" class="card-body">
-                <div class="table-responsive">
+                <!-- Desktop Table View (>= 768px: 100% original table) -->
+                <div class="table-responsive d-none d-md-block">
                     <table id="documentsTable" class="table table-hover align-middle w-100">
                         <thead>
                             <tr>
@@ -208,7 +271,14 @@ $workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
                                                 </td>
                                                 <td>
                                                     <div class="fw-semibold text-dark mb-0"><?= esc($doc['title']) ?></div>
-                                                    <small class="text-muted d-block font-monospace" style="font-size: 0.75rem;"><?= esc($doc['original_name']) ?></small>
+                                                    <div class="d-flex align-items-center gap-2 mt-1">
+                                                        <?php if (!empty($doc['fiscal_year'])): ?>
+                                                            <span class="badge bg-label-info rounded-pill" style="font-size: 0.68rem;">
+                                                                <i class="bx bx-calendar me-1"></i>ปีงบ <?= esc($doc['fiscal_year']) ?>
+                                                            </span>
+                                                        <?php endif; ?>
+                                                        <small class="text-muted font-monospace" style="font-size: 0.72rem;"><?= esc($doc['original_name']) ?></small>
+                                                    </div>
                                                 </td>
                                                 <td>
                                                     <span class="badge bg-label-primary rounded-pill"><?= esc($catGroup['category']['name']) ?></span>
@@ -228,6 +298,67 @@ $workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
                             <?php endif; ?>
                         </tbody>
                     </table>
+                </div>
+
+                <!-- Mobile Touch Card List (< 768px: Mobile First) -->
+                <div class="d-block d-md-none">
+                    <!-- Mobile Search Bar -->
+                    <div class="skj-mobile-doc-search">
+                        <i class="bx bx-search"></i>
+                        <input type="text" id="mobileDocSearchInput" class="form-control" placeholder="ค้นหาเอกสาร, ปีงบ หรือรหัส..." onkeyup="filterMobileDocs(this.value)">
+                    </div>
+
+                    <div id="mobileDocList">
+                        <?php if (!empty($categorizedDocuments)): ?>
+                            <?php 
+                            $mHasDocs = false;
+                            foreach ($categorizedDocuments as $catGroup): 
+                                if (!empty($catGroup['documents'])):
+                                    foreach ($catGroup['documents'] as $doc):
+                                        $mHasDocs = true;
+                                        $iconInfo = getFileIconInfo($doc['original_name']);
+                                        $ext = strtoupper(pathinfo($doc['original_name'], PATHINFO_EXTENSION));
+                            ?>
+                                <div class="skj-mobile-doc-card" data-title="<?= esc(strtolower($doc['title'])) ?>" data-code="<?= esc(strtolower($doc['official_id'] ?? '')) ?>" data-cat="<?= esc(strtolower($catGroup['category']['name'])) ?>" data-year="<?= esc($doc['fiscal_year'] ?? '') ?>">
+                                    <div class="d-flex align-items-start gap-3 mb-2">
+                                        <div class="skj-icon-box <?= $iconInfo['box'] ?> flex-shrink-0" style="width: 40px; height: 40px; font-size: 1.25rem;">
+                                            <i class="<?= $iconInfo['icon'] ?>"></i>
+                                        </div>
+                                        <div class="flex-grow-1 min-w-0">
+                                            <div class="doc-title"><?= esc($doc['title']) ?></div>
+                                            <small class="text-muted d-block font-monospace text-truncate" style="font-size: 0.72rem;"><?= esc($doc['original_name']) ?></small>
+                                        </div>
+                                    </div>
+                                    <div class="doc-meta">
+                                        <span class="badge bg-label-primary rounded-pill"><?= esc($catGroup['category']['name']) ?></span>
+                                        <?php if (!empty($doc['fiscal_year'])): ?>
+                                            <span class="badge bg-label-info rounded-pill">ปีงบ <?= esc($doc['fiscal_year']) ?></span>
+                                        <?php endif; ?>
+                                        <span class="badge bg-label-secondary font-monospace"><?= esc($doc['official_id'] ?? $ext) ?></span>
+                                    </div>
+                                    <a href="<?= base_url('download/' . $doc['id']) ?>" class="btn btn-primary rounded-pill w-100 py-2 d-flex align-items-center justify-content-center gap-1 shadow-sm" target="_blank" rel="noopener noreferrer">
+                                        <i class="bx bxs-download"></i>
+                                        <span>ดาวน์โหลดเอกสาร</span>
+                                    </a>
+                                </div>
+                            <?php 
+                                    endforeach;
+                                endif;
+                            endforeach; 
+                            if (!$mHasDocs):
+                            ?>
+                                <div class="text-center py-4 text-muted">
+                                    <i class="bx bx-file fs-1 text-secondary mb-2"></i>
+                                    <p>ยังไม่มีเอกสารในหมวดหมู่นี้</p>
+                                </div>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <div class="text-center py-4 text-muted">
+                                <i class="bx bx-file fs-1 text-secondary mb-2"></i>
+                                <p>ไม่พบข้อมูลเอกสาร</p>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
 
@@ -258,10 +389,15 @@ $workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
                                         <h6 class="skj-card-title" title="<?= esc($doc['title']) ?>">
                                             <?= esc($doc['title']) ?>
                                         </h6>
-                                        <div class="d-flex align-items-center gap-1 mb-3">
+                                        <div class="d-flex align-items-center gap-1 mb-3 flex-wrap">
                                             <span class="badge bg-label-primary rounded-pill" style="font-size: 0.7rem;">
                                                 <?= esc($catGroup['category']['name']) ?>
                                             </span>
+                                            <?php if (!empty($doc['fiscal_year'])): ?>
+                                                <span class="badge bg-label-info rounded-pill" style="font-size: 0.7rem;">
+                                                    ปีงบ <?= esc($doc['fiscal_year']) ?>
+                                                </span>
+                                            <?php endif; ?>
                                             <span class="badge bg-label-secondary rounded-pill" style="font-size: 0.7rem;">
                                                 <?= $ext ?>
                                             </span>
@@ -338,10 +474,25 @@ $workgroupCount = !empty($sidebarData) ? count($sidebarData) : 0;
         });
     }
 
+    function filterMobileDocs(term) {
+        term = term.toLowerCase().trim();
+        $('#mobileDocList .skj-mobile-doc-card').each(function() {
+            const title = ($(this).data('title') || '').toString();
+            const code = ($(this).data('code') || '').toString();
+            const cat = ($(this).data('cat') || '').toString();
+            const year = ($(this).data('year') || '').toString();
+            if (!term || title.indexOf(term) > -1 || code.indexOf(term) > -1 || cat.indexOf(term) > -1 || year.indexOf(term) > -1) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+    }
+
     $(document).ready(function() {
         initDataTable();
         const savedView = localStorage.getItem('skj_doc_view');
-        if (savedView === 'grid') {
+        if (savedView === 'grid' || (!savedView && window.innerWidth < 768)) {
             switchView('grid');
         }
     });

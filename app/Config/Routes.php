@@ -16,10 +16,12 @@ $routes->get('download/(:num)', 'User\UserDocument::download/$1');
 $routes->match(['get', 'post'], 'auth/login', 'User\UserAuth::login');
 $routes->get('auth/logout', 'User\UserAuth::logout');
 $routes->get('auth/google', 'User\UserAuth::googleAuth'); // Redirect to Google for authentication
-$routes->get('auth/google/callback', 'User\UserAuth::googleCallback'); // Handle callback from Google
+$routes->match(['get', 'post'], 'auth/google/callback', 'User\UserAuth::googleCallback'); // Handle callback from Google
 
 // Admin routes
+$routes->get('admin', 'Admin\AdminDocument::files', ['filter' => 'auth_filter']);
 $routes->group('admin', ['filter' => 'auth_filter'], function($routes) {
+    $routes->get('/', 'Admin\AdminDocument::files');
     // Document Management
     $routes->get('documents', 'Admin\AdminDocument::files');
     $routes->get('document/download/(:num)', 'Admin\AdminDocument::download/$1');

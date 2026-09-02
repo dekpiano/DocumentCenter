@@ -28,18 +28,44 @@ class AdminDocument extends BaseController
 		$data['categories'] = []; // Start with empty categories
 
 		if ($this->request->getMethod() === 'post') {
+			$isAjax = $this->request->isAJAX() 
+				|| $this->request->getPost('is_ajax') === '1' 
+				|| (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+
 			$validate = $this->validate([
-				'title' => 'required|max_length[255]',
+				'title' => [
+					'rules' => 'required|max_length[255]',
+					'label' => 'หัวข้อเอกสาร',
+					'errors' => ['required' => 'กรุณากรอกหัวข้อเอกสาร']
+				],
 				'official_id' => 'permit_empty|max_length[255]',
-				'category_id' => 'required|is_natural_no_zero',
+				'fiscal_year' => 'permit_empty|is_natural_no_zero',
+				'category_id' => [
+					'rules' => 'required|is_natural_no_zero',
+					'label' => 'หมวดหมู่เอกสาร',
+					'errors' => ['required' => 'กรุณาเลือกหมวดหมู่เอกสาร', 'is_natural_no_zero' => 'กรุณาเลือกหมวดหมู่เอกสาร']
+				],
 				'file' => [
-					'rules' => 'uploaded[file]|max_size[file,5120]|ext_in[file,pdf,doc,docx,jpg,png]',
-					'label' => 'ไฟล์'
+					'rules' => 'uploaded[file]|max_size[file,51200]|ext_in[file,pdf,doc,docx,xls,xlsx,csv,jpg,jpeg,png,webp]',
+					'label' => 'ไฟล์',
+					'errors' => [
+						'uploaded' => 'กรุณาเลือกไฟล์ที่ต้องการอัปโหลด (หรือไฟล์มีขนาดใหญ่เกินกว่าที่เซิร์ฟเวอร์กำหนด)',
+						'max_size' => 'ไฟล์มีขนาดใหญ่เกินกำหนด (ขนาดสูงสุดไม่เกิน 50 MB)',
+						'ext_in'   => 'ประเภทไฟล์ไม่ถูกต้อง รองรับเฉพาะ PDF, Word (.doc, .docx), Excel (.xls, .xlsx) หรือ รูปภาพ (.jpg, .png) เท่านั้น'
+					]
 				]
 			]);
 
 			if (!$validate) {
-				$data['errors'] = $this->validator->getErrors();
+				$errors = $this->validator->getErrors();
+				if ($isAjax) {
+					return $this->response->setJSON([
+						'status' => 'error',
+						'message' => implode('<br>', $errors),
+						'errors' => $errors
+					]);
+				}
+				$data['errors'] = $errors;
 			} else {
 				// --- Authorization Check ---
 				$userStatus = session()->get('status');
@@ -49,7 +75,11 @@ class AdminDocument extends BaseController
 				if ($userStatus !== 'Super Admin' && $userStatus !== 'Admin') {
 					$category = $catModel->find($categoryId);
 					if (!$category || $category['work_group_id'] != $userWorkGroupId) {
-						$data['errors'] = ['file' => 'คุณสามารถอัปโหลดไฟล์ได้เฉพาะในกลุ่มงานของคุณเท่านั้น'];
+						$msg = 'คุณสามารถอัปโหลดไฟล์ได้เฉพาะในกลุ่มงานของคุณเท่านั้น';
+						if ($isAjax) {
+							return $this->response->setJSON(['status' => 'error', 'message' => $msg]);
+						}
+						$data['errors'] = ['file' => $msg];
 						echo view('admin/PageAdminDocuments/AdminUpload', $data);
 						return;
 					}
@@ -60,7 +90,11 @@ class AdminDocument extends BaseController
 
 				// ตรวจสอบไฟล์เบื้องต้น
 				if (!$file || !$file->isValid() || $file->hasMoved()) {
-					$data['errors'] = ['file' => 'ไฟล์ไม่ถูกต้องหรือเกิดข้อผิดพลาดขณะอัปโหลด'];
+					$msg = 'ไฟล์ไม่ถูกต้องหรือเกิดข้อผิดพลาดขณะอัปโหลด';
+					if ($isAjax) {
+						return $this->response->setJSON(['status' => 'error', 'message' => $msg]);
+					}
+					$data['errors'] = ['file' => $msg];
 					echo view('admin/PageAdminDocuments/AdminUpload', $data);
 					return;
 				}
@@ -69,22 +103,31 @@ class AdminDocument extends BaseController
 				// Re-fetch category details to be absolutely sure
 				$category = $catModel->find($categoryId);
 				if (!$category) {
-					$data['errors'] = ['file' => 'ไม่พบประเภทเอกสารที่ระบุ'];
+					$msg = 'ไม่พบประเภทเอกสารที่ระบุ';
+					if ($isAjax) {
+						return $this->response->setJSON(['status' => 'error', 'message' => $msg]);
+					}
+					$data['errors'] = ['file' => $msg];
 					echo view('admin/PageAdminDocuments/AdminUpload', $data);
 					return;
 				}
 				
 				$workgroup = $wgModel->find($category['work_group_id']);
 				if (!$workgroup) {
-					$data['errors'] = ['file' => 'ไม่พบกลุ่มงานที่เชื่อมโยงกับประเภทเอกสาร'];
+					$msg = 'ไม่พบกลุ่มงานที่เชื่อมโยงกับประเภทเอกสาร';
+					if ($isAjax) {
+						return $this->response->setJSON(['status' => 'error', 'message' => $msg]);
+					}
+					$data['errors'] = ['file' => $msg];
 					echo view('admin/PageAdminDocuments/AdminUpload', $data);
 					return;
 				}
 
 				$categorySlug = $category['slug'] ?? 'uncategorized';
 				$workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+				$fiscalYear = (int) ($this->request->getPost('fiscal_year') ?: getFiscalYear());
 				
-				$remotePath = "{$workgroupSlug}/{$categorySlug}";
+				$remotePath = "{$fiscalYear}/{$workgroupSlug}/{$categorySlug}";
 
 				// สร้างชื่อไฟล์ใหม่จากรหัสเอกสารและหัวข้อ
 				$officialId = $this->request->getPost('official_id');
@@ -117,6 +160,7 @@ class AdminDocument extends BaseController
 					$model->save([
 						'title' => $this->request->getPost('title'),
 						'official_id' => $this->request->getPost('official_id'),
+						'fiscal_year' => $fiscalYear,
 						'category_id' => $categoryId ?: null,
 						'filename' => $uploadResult['filename'], // ใช้ชื่อไฟล์ใหม่ที่ได้จาก remote server
 						'original_name' => $file->getClientName(),
@@ -127,9 +171,24 @@ class AdminDocument extends BaseController
 
 					$cat = $catModel->find($categoryId);
 					$wgId = $cat['work_group_id'] ?? '';
+
+					if ($isAjax) {
+						return $this->response->setJSON([
+							'status' => 'success',
+							'message' => 'อัปโหลดและบันทึกเอกสารเรียบร้อยแล้ว',
+							'redirect' => site_url('admin/documents?wg=' . $wgId)
+						]);
+					}
+
 					return redirect()->to('/admin/documents?wg=' . $wgId)->with('success', 'อัปโหลดไฟล์เรียบร้อย');
 				} else {
 					// กรณีอัปโหลดไปยัง remote server ไม่สำเร็จ
+					if ($isAjax) {
+						return $this->response->setJSON([
+							'status' => 'error',
+							'message' => $uploadResult['message']
+						]);
+					}
 					$data['errors'] = ['file' => $uploadResult['message']];
 				}
 			}
@@ -281,9 +340,10 @@ class AdminDocument extends BaseController
 
 		$categorySlug = $category['slug'] ?? 'uncategorized';
 		$workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+		$fyPrefix = !empty($doc['fiscal_year']) ? ($doc['fiscal_year'] . '/') : '';
 
 		// สร้าง URL เต็มไปยังไฟล์
-		$fileUrl = rtrim($baseFileUrl, '/') . '/' . $workgroupSlug . '/' . $categorySlug . '/' . rawurlencode($doc['filename']);
+		$fileUrl = rtrim($baseFileUrl, '/') . '/' . $fyPrefix . $workgroupSlug . '/' . $categorySlug . '/' . rawurlencode($doc['filename']);
 
 		// สั่งให้เบราว์เซอร์ redirect ไปยัง URL ของไฟล์โดยตรง
 		return redirect()->to($fileUrl);
@@ -296,6 +356,14 @@ class AdminDocument extends BaseController
      * @param string $remotePath The path on the remote server.
      * @return array The result of the upload.
      */
+    /**
+     * Upload a file to the remote server with automatic chunking for large files.
+     *
+     * @param \CodeIgniter\HTTP\Files\UploadedFile $file The file object.
+     * @param string $remotePath The path on the remote server.
+     * @param string $desiredFilename The desired filename on the remote server.
+     * @return array The result of the upload.
+     */
     private function _uploadFileToRemoteServer($file, string $remotePath, string $desiredFilename): array
     {
         $uploadUrl = env('upload.server.url');
@@ -306,40 +374,129 @@ class AdminDocument extends BaseController
             return ['status' => 'error', 'message' => 'ตั้งค่าเซิร์ฟเวอร์อัปโหลดไม่สมบูรณ์'];
         }
 
+        $filePath = $file->getTempName();
+        $fileSize = $file->getSize();
+        $chunkSize = 512 * 1024; // 512 KB per chunk to stay well under Nginx 1MB client_max_body_size
+
+        // If file is smaller than or equal to 500 KB, send as standard single upload
+        if ($fileSize <= $chunkSize) {
+            return $this->_sendUploadRequest($uploadUrl, $authToken, [
+                'path'             => $remotePath,
+                'desired_filename' => $desiredFilename,
+                'file'             => new \CURLFile($filePath, $file->getMimeType(), $file->getClientName())
+            ], $remotePath);
+        }
+
+        // Otherwise, perform Chunked Upload (หั่นไฟล์ส่งทีละส่วน)
+        $totalChunks = (int) ceil($fileSize / $chunkSize);
+        $handle = fopen($filePath, 'rb');
+        if (!$handle) {
+            return ['status' => 'error', 'message' => 'ไม่สามารถอ่านไฟล์ต้นฉบับได้'];
+        }
+
+        $chunkIndex = 0;
+        $finalResult = null;
+
+        try {
+            while (!feof($handle) && $chunkIndex < $totalChunks) {
+                $chunkContent = fread($handle, $chunkSize);
+                if ($chunkContent === false || strlen($chunkContent) === 0) {
+                    break;
+                }
+
+                // Create temp file for this chunk
+                $tempChunkPath = tempnam(sys_get_temp_dir(), 'skj_chk_');
+                file_put_contents($tempChunkPath, $chunkContent);
+
+                $postData = [
+                    'path'             => $remotePath,
+                    'filename'         => $desiredFilename,
+                    'desired_filename' => $desiredFilename,
+                    'chunk_index'      => $chunkIndex,
+                    'total_chunks'     => $totalChunks,
+                    'file'             => new \CURLFile($tempChunkPath, 'application/octet-stream', $file->getClientName())
+                ];
+
+                $chunkResult = $this->_sendUploadRequest($uploadUrl, $authToken, $postData, $remotePath);
+                @unlink($tempChunkPath);
+
+                if ($chunkResult['status'] === 'error') {
+                    fclose($handle);
+                    return $chunkResult;
+                }
+
+                if ($chunkResult['status'] === 'success') {
+                    $finalResult = $chunkResult;
+                }
+
+                $chunkIndex++;
+            }
+            fclose($handle);
+
+            if ($finalResult && $finalResult['status'] === 'success') {
+                return $finalResult;
+            }
+
+            return ['status' => 'error', 'message' => 'การส่งข้อมูลแบบแยกส่วน (Chunk) ไม่สมบูรณ์'];
+
+        } catch (\Exception $e) {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+            log_message('error', 'Chunk upload exception: ' . $e->getMessage());
+            return ['status' => 'error', 'message' => 'เกิดข้อผิดพลาดขณะส่งไฟล์แบบแยกชิ้นส่วน: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Send a single HTTP upload request to the remote server.
+     */
+    private function _sendUploadRequest(string $uploadUrl, string $authToken, array $postData, string $remotePath): array
+    {
         try {
             $client = service('curlrequest');
 
-            $postData = [
-                'path'             => $remotePath,
-                'desired_filename' => $desiredFilename, // ส่งชื่อไฟล์ที่ต้องการไปด้วย
-                'file'             => new \CURLFile($file->getTempName(), $file->getMimeType(), $file->getClientName())
-            ];
-
             $response = $client->post($uploadUrl, [
-                'multipart' => $postData,
-                'headers' => [
+                'multipart'   => $postData,
+                'headers'     => [
                     'X-Auth-Token' => $authToken
                 ],
-                'http_errors' => false
+                'http_errors' => false,
+                'timeout'     => 60
             ]);
 
             $statusCode = $response->getStatusCode();
             $body = json_decode($response->getBody(), true);
 
-            if ($statusCode === 200 && isset($body['status']) && $body['status'] === 'success') {
-                return [
-                    'status' => 'success',
-                    'filename' => $body['filename'],
-                    'remote_path' => $remotePath
-                ];
-            } else {
-                $errorMessage = $body['message'] ?? 'An unknown error occurred during file upload.';
-                log_message('error', "Remote upload failed: {$errorMessage} (Status: {$statusCode})");
-                return ['status' => 'error', 'message' => "ไม่สามารถอัปโหลดไฟล์ได้: {$errorMessage}"];
+            if ($statusCode === 200 && isset($body['status'])) {
+                if ($body['status'] === 'success') {
+                    return [
+                        'status'      => 'success',
+                        'filename'    => $body['filename'] ?? ($postData['desired_filename'] ?? 'file'),
+                        'remote_path' => $remotePath
+                    ];
+                } elseif ($body['status'] === 'chunk_saved' || $body['status'] === 'chunk_success') {
+                    return [
+                        'status'      => 'chunk_saved',
+                        'chunk_index' => $body['chunk_index'] ?? 0
+                    ];
+                }
             }
+
+            if ($statusCode === 413) {
+                return [
+                    'status'  => 'error',
+                    'message' => 'เซิร์ฟเวอร์ปลายทางปฏิเสธไฟล์เนื่องจากขนาดเกินขีดจำกัด (HTTP 413 Payload Too Large) กรุณาอัปเดตสคริปต์ upload.php บนเซิร์ฟเวอร์ปลายทาง'
+                ];
+            }
+
+            $errorMessage = $body['message'] ?? ("HTTP {$statusCode}: เกิดข้อผิดพลาดจากเซิร์ฟเวอร์จัดเก็บไฟล์");
+            log_message('error', "Remote upload failed: {$errorMessage} (Status: {$statusCode})");
+            return ['status' => 'error', 'message' => "ไม่สามารถอัปโหลดไฟล์ได้: {$errorMessage}"];
+
         } catch (\Exception $e) {
             log_message('error', 'cURL Error during upload: ' . $e->getMessage());
-            return ['status' => 'error', 'message' => 'เกิดข้อผิดพลาดในการเชื่อมต่อ: ' . $e->getMessage()];
+            return ['status' => 'error', 'message' => 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์: ' . $e->getMessage()];
         }
     }
 
@@ -462,24 +619,51 @@ class AdminDocument extends BaseController
 			}
 		}
 
+		$isAjax = $this->request->isAJAX() 
+			|| $this->request->getPost('is_ajax') === '1' 
+			|| (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+
 		$validate = $this->validate([
-			'title' => 'required|max_length[255]',
+			'title' => [
+				'rules' => 'required|max_length[255]',
+				'label' => 'หัวข้อเอกสาร',
+				'errors' => ['required' => 'กรุณากรอกหัวข้อเอกสาร']
+			],
 			'official_id' => 'permit_empty|max_length[255]',
-			'category_id' => 'required|is_natural_no_zero',
+			'fiscal_year' => 'permit_empty|is_natural_no_zero',
+			'category_id' => [
+				'rules' => 'required|is_natural_no_zero',
+				'label' => 'หมวดหมู่เอกสาร',
+				'errors' => ['required' => 'กรุณาเลือกหมวดหมู่เอกสาร', 'is_natural_no_zero' => 'กรุณาเลือกหมวดหมู่เอกสาร']
+			],
 			'file' => [
-				'rules' => 'permit_empty|max_size[file,5120]|ext_in[file,pdf,doc,docx,jpg,png]',
-				'label' => 'ไฟล์'
+				'rules' => 'permit_empty|max_size[file,51200]|ext_in[file,pdf,doc,docx,xls,xlsx,csv,jpg,jpeg,png,webp]',
+				'label' => 'ไฟล์',
+				'errors' => [
+					'max_size' => 'ไฟล์มีขนาดใหญ่เกินกำหนด (ขนาดสูงสุดไม่เกิน 50 MB)',
+					'ext_in'   => 'ประเภทไฟล์ไม่ถูกต้อง รองรับเฉพาะ PDF, Word (.doc, .docx), Excel (.xls, .xlsx) หรือ รูปภาพ (.jpg, .png) เท่านั้น'
+				]
 			]
 		]);
 
 		if (!$validate) {
-			return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+			$errors = $this->validator->getErrors();
+			if ($isAjax) {
+				return $this->response->setJSON([
+					'status' => 'error',
+					'message' => implode('<br>', $errors),
+					'errors' => $errors
+				]);
+			}
+			return redirect()->back()->withInput()->with('errors', $errors);
 		}
 
 		$categoryId = $this->request->getPost('category_id');
+		$fiscalYear = (int) ($this->request->getPost('fiscal_year') ?: ($doc['fiscal_year'] ?? getFiscalYear()));
 		$updateData = [
 			'title' => $this->request->getPost('title'),
 			'official_id' => $this->request->getPost('official_id'),
+			'fiscal_year' => $fiscalYear,
 			'category_id' => $categoryId
 		];
 
@@ -490,7 +674,7 @@ class AdminDocument extends BaseController
 			// 1. Determine paths
 			$category = $catModel->find($categoryId);
 			$workgroup = $wgModel->find($category['work_group_id']);
-			$remotePath = "{$workgroup['slug']}/{$category['slug']}";
+			$remotePath = "{$fiscalYear}/{$workgroup['slug']}/{$category['slug']}";
 
 			// Sanitize filename
 			$safeTitle = strtok($updateData['title'], " \n\t"); 
@@ -501,7 +685,8 @@ class AdminDocument extends BaseController
 			// 2. Delete old file
 			$oldCategory = $catModel->find($doc['category_id']);
 			$oldWg = $wgModel->find($oldCategory['work_group_id']);
-			$oldRemoteFilePath = "{$oldWg['slug']}/{$oldCategory['slug']}/{$doc['filename']}";
+			$oldFyPrefix = !empty($doc['fiscal_year']) ? ($doc['fiscal_year'] . '/') : '';
+			$oldRemoteFilePath = "{$oldFyPrefix}{$oldWg['slug']}/{$oldCategory['slug']}/{$doc['filename']}";
 			$this->_deleteFileFromRemoteServer($oldRemoteFilePath);
 
 			// 3. Upload new file
@@ -512,6 +697,12 @@ class AdminDocument extends BaseController
 				$updateData['mime'] = $file->getClientMimeType();
 				$updateData['size'] = $file->getSize();
 			} else {
+				if ($isAjax) {
+					return $this->response->setJSON([
+						'status' => 'error',
+						'message' => $uploadResult['message']
+					]);
+				}
 				return redirect()->back()->with('error', $uploadResult['message']);
 			}
 		}
@@ -521,6 +712,14 @@ class AdminDocument extends BaseController
 		// Get work_group_id to stay on the same tab
 		$finalCategory = $catModel->find($categoryId);
 		$wgId = $finalCategory['work_group_id'] ?? '';
+
+		if ($isAjax) {
+			return $this->response->setJSON([
+				'status' => 'success',
+				'message' => 'บันทึกการแก้ไขข้อมูลเรียบร้อยแล้ว',
+				'redirect' => site_url('admin/documents?wg=' . $wgId)
+			]);
+		}
 
 		return redirect()->to('/admin/documents?wg=' . $wgId)->with('success', 'ปรับปรุงข้อมูลเรียบร้อย');
 	}
@@ -568,8 +767,9 @@ class AdminDocument extends BaseController
 				if ($workgroup) {
 					$categorySlug = $category['slug'] ?? 'uncategorized';
 					$workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+					$fyPrefix = !empty($doc['fiscal_year']) ? ($doc['fiscal_year'] . '/') : '';
 					
-					$remoteFilePath = "{$workgroupSlug}/{$categorySlug}/{$doc['filename']}";
+					$remoteFilePath = "{$fyPrefix}{$workgroupSlug}/{$categorySlug}/{$doc['filename']}";
 
 					// สั่งลบไฟล์จาก remote server
 					if (!$this->_deleteFileFromRemoteServer($remoteFilePath)) {

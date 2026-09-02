@@ -8,7 +8,7 @@ class DocumentModel extends Model
 	protected $primaryKey = 'id';
 	protected $returnType = 'array';
 	protected $allowedFields = [
-		'title','official_id','category_id','filename','original_name','mime','size','description','uploaded_by','created_at','updated_at'
+		'title','official_id','fiscal_year','category_id','filename','original_name','mime','size','description','uploaded_by','created_at','updated_at'
 	];
     protected $useTimestamps = true;
     protected $createdField  = 'created_at';

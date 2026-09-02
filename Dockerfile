@@ -36,6 +36,15 @@ RUN { \
     echo 'realpath_cache_ttl=600'; \
     } > /usr/local/etc/php/conf.d/opcache-recommended.ini
 
+# Configure PHP upload limits
+RUN { \
+    echo 'upload_max_filesize = 64M'; \
+    echo 'post_max_size = 70M'; \
+    echo 'memory_limit = 256M'; \
+    echo 'max_execution_time = 300'; \
+    echo 'max_input_time = 300'; \
+    } > /usr/local/etc/php/conf.d/uploads.ini
+
 # Enable Apache mod_rewrite and mod_ssl
 RUN a2enmod rewrite ssl
 RUN a2ensite default-ssl

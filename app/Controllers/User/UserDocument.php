@@ -129,9 +129,10 @@ class UserDocument extends \App\Controllers\BaseController
 
         $categorySlug = $category['slug'] ?? 'uncategorized';
         $workgroupSlug = $workgroup['slug'] ?? 'unassigned';
+        $fyPrefix = !empty($doc['fiscal_year']) ? ($doc['fiscal_year'] . '/') : '';
 
         // สร้าง URL เต็มไปยังไฟล์
-        $fileUrl = rtrim($baseFileUrl, '/') . '/' . $workgroupSlug . '/' . $categorySlug . '/' . rawurlencode($doc['filename']);
+        $fileUrl = rtrim($baseFileUrl, '/') . '/' . $fyPrefix . $workgroupSlug . '/' . $categorySlug . '/' . rawurlencode($doc['filename']);
 
         // สั่งให้เบราว์เซอร์ redirect ไปยัง URL ของไฟล์โดยตรง
         return redirect()->to($fileUrl);
